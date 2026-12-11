@@ -1,0 +1,16 @@
+{
+  "name": "habla-con-los-bots",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tres bots que conversan por voz: respuestas de Claude y voces profesionales (Azure o ElevenLabs).",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}
