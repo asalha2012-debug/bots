@@ -68,6 +68,11 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 #status{position:absolute;top:calc(var(--top) + 70px);right:max(14px,env(safe-area-inset-right));z-index:1600;font-size:12px;color:var(--mute);text-align:right;max-width:min(60vw,320px);display:none}
 #status.warn{display:block}
 @media (max-width:600px){header{justify-content:flex-start;padding-left:16px}.hint{width:calc(100% - 32px);text-align:left;left:16px;transform:none}}
+@media (orientation:portrait) and (max-width:600px){
+  #ctl{top:auto;bottom:max(20px,env(safe-area-inset-bottom));flex-direction:row}
+  #mic{width:68px;height:68px}#mic svg{width:30px;height:30px}
+  #status{top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 80px)}
+}
 @media (orientation:landscape) and (max-height:620px){
   :root{--logo:clamp(30px,9vh,44px);--top:max(10px,env(safe-area-inset-top))}
   header{justify-content:flex-start;padding-left:max(16px,env(safe-area-inset-left))}
@@ -156,9 +161,10 @@ function select(i){sel=i;BOTS.forEach((b,j)=>b.el.classList.toggle('sel',j===i))
 function setGroup(on){group=on}
 
 /* ---------- mundo ---------- */
-const floorY=()=>H-Math.max(34,H*.07),floorTop=floorY,floorBot=floorY;
+const PORTRAIT=matchMedia('(orientation: portrait) and (max-width: 600px)'),LAND=matchMedia('(orientation: landscape) and (max-height: 620px)');
+const floorY=()=>H-(PORTRAIT.matches?118:Math.max(34,H*.07)),floorTop=floorY,floorBot=floorY;
 function depth(){return 1}
-function scaleBase(){const tot=BOTS.reduce((t,b)=>t+b.sz.front[0],0)*.84;return Math.max(.2,Math.min(.8,H*.5/320,W*.22/230,(W-70)/tot))}
+function scaleBase(){const tot=BOTS.reduce((t,b)=>t+b.sz.front[0],0)*.84;return Math.max(.2,Math.min(.8,H*.5/320,W*.22/230,(W-70)/tot))*(LAND.matches?.8:1)}
 /* ancho real de cada bot y distancia mínima entre dos vecinos */
 const halfW=b=>b.sz.front[0]*scaleBase()*.42;
 const gapOf=(a,c)=>halfW(a)+halfW(c)+12;
@@ -489,14 +495,20 @@ async function speak(b,t){
   }finally{clearTimeout(kick);curBot=null;b.sp=null}
 }
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto';
-  try{if(actx){const src=actx.createMediaElementSource(a);b.audAn=actx.createAnalyser();b.audAn.fftSize=1024;src.connect(b.audAn);b.audAn.connect(actx.destination)}}catch(e){b.audAn=null}}
+/* El audio NO pasa por Web Audio: así el sistema lo envía a donde esté la salida (TV, Bluetooth…).
+   Para mover la boca se analiza una copia del sonido (captureStream) que no se reproduce. */
+function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto'}
+function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if(!actx||!cs)return null;
+    if(actx.state!=='running')actx.resume();
+    const st=cs.call(a);if(!st.getAudioTracks().length)return null;
+    if(b.tap)try{b.tap.disconnect()}catch(e){}
+    b.tap=actx.createMediaStreamSource(st);if(!b.audAn){b.audAn=actx.createAnalyser();b.audAn.fftSize=1024}
+    b.tap.connect(b.audAn);return b.audAn}catch(e){return null}}
 function serverSpeak(b,t){return new Promise(res=>{
   ensureAud(b);const aud=b.aud;let ok=false,done=false;
   const fin=v=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);aud.onplaying=aud.onended=aud.onerror=null;if(b.sp)b.sp.an=null;res(v)};
-  aud.onplaying=()=>{ok=true;if(b.sp){b.sp.an=b.audAn;heard(b)}};
+  aud.onplaying=()=>{ok=true;if(b.sp){b.sp.an=tapAudio(b);heard(b)}};
   aud.onended=()=>fin(true);aud.onerror=()=>fin(ok);
-  if(actx&&actx.state==='suspended')actx.resume();
   aud.src='api/tts?bot='+b.id+'&text='+encodeURIComponent(t);
   aud.play().catch(()=>fin(false));
   const t1=setTimeout(()=>{if(!ok)fin(false)},9000),t2=setTimeout(()=>fin(true),40000)})}
@@ -572,7 +584,8 @@ fsBtn.onclick=e=>{e.stopPropagation();if(fsOn())(document.exitFullscreen||docume
 addEventListener('pointerdown',e=>{if(canFS&&!fsOn()&&e.target!==fsBtn&&matchMedia('(orientation: landscape) and (max-height: 620px)').matches)goFS()},{capture:true,passive:true});
 /* la pantalla no se apaga mientras se usa */
 let wake=null;async function keepAwake(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&primed)keepAwake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&primed){keepAwake();if(actx&&actx.state!=='running')actx.resume().catch(()=>{})}});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 /* solo se muestran avisos importantes, no el estado de cada bot */
 new MutationObserver(()=>status.classList.toggle('warn',/no |sin permiso|demasiadas|no se pudo|no permite/i.test(status.textContent))).observe(status,{childList:true,characterData:true,subtree:true});
 
