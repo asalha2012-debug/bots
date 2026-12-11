@@ -2,6 +2,7 @@
 // y genera la voz de cada bot con un servicio TTS profesional (Azure o ElevenLabs).
 // Las claves viven solo aquí (variables de entorno); nunca llegan al navegador.
 import http from 'node:http';
+import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -101,20 +102,20 @@ async function tts(botId, text) {
       body: ssml,
     });
     if (!r.ok) throw new Error(`Azure TTS ${r.status}`);
-    return Buffer.from(await r.arrayBuffer());
+    return r.body;
   }
   const e = b.eleven;
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(e.voice)}?output_format=mp3_44100_128`, {
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(e.voice)}/stream?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': env.ELEVEN_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({
       text,
-      model_id: env.ELEVEN_MODEL || 'eleven_multilingual_v2',
+      model_id: env.ELEVEN_MODEL || 'eleven_flash_v2_5', // el más rápido de ElevenLabs
       voice_settings: { stability: e.stability, similarity_boost: 0.8, style: e.style, use_speaker_boost: true },
     }),
   });
   if (!r.ok) throw new Error(`ElevenLabs TTS ${r.status}`);
-  return Buffer.from(await r.arrayBuffer());
+  return r.body; // se reenvía al navegador a medida que llega
 }
 
 /* ---------------- HTTP ---------------- */
@@ -142,6 +143,20 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/config') return send(res, 200, { chat: !!claude, tts: ttsReady, provider: ttsReady ? PROVIDER : null });
 
+    // Voz en streaming: el navegador empieza a sonar en cuanto llegan los primeros datos.
+    if (req.method === 'GET' && url.pathname === '/api/tts') {
+      if (limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
+      const bot = url.searchParams.get('bot'), text = String(url.searchParams.get('text') || '').slice(0, 400).trim();
+      if (!BOTS[bot] || !text) return send(res, 400, { error: 'petición no válida' });
+      if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
+      let stream;
+      try { stream = await tts(bot, text); }
+      catch (e) { console.error(e.message); return send(res, 502, { error: 'Error de voz' }); }
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' });
+      Readable.fromWeb(stream).on('error', () => res.destroy()).pipe(res);
+      return;
+    }
+
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
       if (limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       const body = await readJson(req);
@@ -162,13 +177,6 @@ http.createServer(async (req, res) => {
         }
       }
 
-      if (url.pathname === '/api/tts') {
-        if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
-        const text = String(body.text || '').slice(0, 400).trim();
-        if (!text) return send(res, 400, { error: 'texto vacío' });
-        try { return send(res, 200, await tts(body.bot, text), 'audio/mpeg'); }
-        catch (e) { console.error(e.message); return send(res, 502, { error: 'Error de voz' }); }
-      }
       return send(res, 404, { error: 'no encontrado' });
     }
 
