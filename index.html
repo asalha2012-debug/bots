@@ -77,23 +77,12 @@ h1{font:600 clamp(20px,2.4vw,28px)/1.05 Fredoka,sans-serif;margin:0;color:var(--
 #test svg{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
 #send{background:var(--pur);border-color:var(--pur);color:#fff}
 #status{font-size:13px;color:var(--mute);text-align:center;min-height:18px}
-details#log{position:absolute;right:12px;top:12px;z-index:1500;max-width:min(340px,80vw);background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:14px}
-details#log summary{padding:8px 14px;cursor:pointer;font-weight:700;color:var(--mute);min-height:40px;display:flex;align-items:center}
-#lines{max-height:40vh;overflow:auto;padding:0 14px 10px}
-#lines p{margin:6px 0}#lines b{color:var(--pur2)}
-.vbtn{min-height:44px;border-radius:30px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-weight:700;flex:none}
-#vp{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2000;width:min(560px,94%);max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;box-shadow:0 16px 40px rgba(42,20,80,.2)}
-#vp[hidden]{display:none}
-#vp h2{font:600 20px/1.1 Fredoka,sans-serif;margin:0 0 4px;color:var(--pur2)}
-#vp .note{font-size:13px;color:var(--mute);margin:0 0 10px}
 .vr{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
 .vr b{font:600 16px Fredoka,sans-serif}
 .vr select{grid-column:1/-1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px;padding:0 8px;color:inherit}
 .vr label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}
 .vr input[type=range]{flex:1;accent-color:var(--pur2)}
 .vr .sl{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#vp .x{position:absolute;right:10px;top:8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mute)}
-#lines:empty::before{content:"Todavía no han hablado.";color:var(--mute)}
 @media(max-width:600px){#test span{display:none}#test svg{margin:0}h1{font-size:20px}.chip small{display:none}#mic{width:56px;height:56px}.pill{padding:0 10px}h1{flex-basis:100%}.chips{flex-basis:100%}.plat{position:absolute;right:10px;top:10px}}
 @media(prefers-reduced-motion:reduce){.bot.talk .wrap,#mic.on::before,.dots span{animation:none}}
 </style>
@@ -102,14 +91,10 @@ details#log summary{padding:8px 14px;cursor:pointer;font-weight:700;color:var(--
 <header>
   <h1>Habla con los bots</h1>
   <div class="chips" id="chips" role="group" aria-label="Elige con quién hablar"></div>
-  <button class="vbtn" id="vbtn" aria-expanded="false">Voces</button>
   
 </header>
 <main id="stage">
-  <p class="hint" id="hint">Pulsa el micrófono y habla. Di un nombre (Chispa, Lumo o Nubi) o «todos». Arrástralos, o toca el suelo para llamar al bot elegido.</p>
-  <section id="vp" hidden aria-label="Voces de los bots"><button class="x" id="vx" aria-label="Cerrar">×</button>
-    <h2>Voces</h2><p class="note" id="vnote"></p><div id="vrows"></div></section>
-  <details id="log"><summary>Conversación</summary><div id="lines"></div></details>
+  <p class="hint" id="hint">Pulsa el micrófono y llama a quien quieras por su nombre: Chispa, Lumo o Nubi (o «todos»).</p>
   <div id="dock">
     <div id="cap" aria-live="polite"></div>
     <div class="row">
@@ -141,7 +126,7 @@ const BOTS=[
   canned:['Hola… qué bueno que estés aquí.','Tranquilo, todo va a salir bien.','Gracias por contarme.','Un abrazo suavecito para ti.']}
 ];
 const $=s=>document.querySelector(s);
-const stage=$('#stage'),cap=$('#cap'),status=$('#status'),txt=$('#txt'),mic=$('#mic'),allBtn=$('#all'),lines=$('#lines');
+const stage=$('#stage'),cap=$('#cap'),status=$('#status'),txt=$('#txt'),mic=$('#mic'),allBtn=$('#all');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sel=0,group=false,busy=false,W=0,H=0,listening=false;
 const transcript=[];
@@ -175,7 +160,7 @@ BOTS.forEach((b,i)=>{
   Object.assign(b,{el,body:el.querySelector('.body'),cv:el.querySelector('canvas'),bub:el.querySelector('.bubble'),
     sh:el.querySelector('.shadow'),ring:el.querySelector('.ring'),
     x:0,y:0,tx:0,ty:0,vx:0,vy:0,px:0,py:0,state:'idle',until:0,view:'front',flip:false,sx:1,want:{v:'front',f:false},cand:{v:'front',f:false,t:0},
-    phase:Math.random()*6,breath:Math.random()*6,amp:0,lean:0,lift:0,lv:0,sizeKey:''});
+    nudge:0,act:null,pend:null,g:{rL:0,rR:0,lL:0,lR:0,y:0,rot:0,sq:0},phase:Math.random()*6,breath:Math.random()*6,amp:0,lean:0,lift:0,lv:0,sizeKey:''});
   b.ctx=b.cv.getContext('2d');
 });
 $('#chips').innerHTML=BOTS.map((b,i)=>`<button class="chip" data-i="${i}" aria-pressed="false"><span class="av" style="background-image:url(${IMG[b.id+'_front']});background-position:50% ${b.av}"></span><span><b>${b.name}</b><small><span class="st"></span>${b.traits}</small></span></button>`).join('');
@@ -190,7 +175,15 @@ allBtn.onclick=()=>setGroup(!group);
 const floorTop=()=>H*.42,floorBot=()=>H-(W<600?150:130);
 function depth(y){const a=floorTop(),b=floorBot();return .78+.32*Math.max(0,Math.min(1,(y-a)/Math.max(1,b-a)))}
 function scaleBase(){return Math.max(.3,Math.min(.72,H*.30/320,W*.2/230))}
-function rndTarget(b){b.tx=40+Math.random()*(W-80);b.ty=floorTop()+Math.random()*(floorBot()-floorTop())}
+const sepDist=()=>Math.max(90,250*scaleBase()*1.25);
+/* lugar libre: lejos de los demás bots y de hacia donde caminan */
+function freeScore(b,x,y){let m=1e9;for(const o of BOTS)if(o!==b){
+  m=Math.min(m,Math.hypot(x-o.x,(y-o.y)*1.8));if(o.state==='walk')m=Math.min(m,Math.hypot(x-o.tx,(y-o.ty)*1.8))}return m}
+function pickSpot(b,front){const ft=floorTop(),fb=floorBot();let best=null,bs=-1e9;
+  for(let i=0;i<18;i++){const x=50+Math.random()*(W-100),y=front?fb-Math.random()*(fb-ft)*.25:ft+Math.random()*(fb-ft);
+    const sc=Math.min(freeScore(b,x,y),sepDist()*1.5)-(front?Math.abs(x-b.x)*.25:0)+Math.random()*25;if(sc>bs){bs=sc;best=[x,y]}}
+  return best}
+function rndTarget(b,front){const [x,y]=pickSpot(b,front);b.tx=x;b.ty=y}
 function resize(){const r=stage.getBoundingClientRect();const first=!W,pw=W;W=r.width;H=r.height;
   BOTS.forEach((b,i)=>{if(!first&&pw){b.x*=W/pw;b.tx*=W/pw}
     if(first){b.x=W*(.25+.25*i);b.y=floorTop()+(floorBot()-floorTop())*(.35+.25*(i%2))}
@@ -260,9 +253,10 @@ function drawRig(b,img,w,h){
   c.save();c.beginPath();c.rect(0,0,w,h);for(const P of v.parts){poly(c,P.p);c.moveTo(P.j[0]+6,P.j[1]);c.arc(P.j[0],P.j[1],6,0,7)}c.clip('evenodd');c.drawImage(img,0,0,w,h);c.restore();
   for(const P of v.parts){
     const th=b.phase+(P.s>0?0:Math.PI);let ang=0,lift=0;
-    if(P.k==='l'){ang=Math.sin(th)*rg.A*(fb?.45:1)*a;lift=Math.max(0,Math.cos(th))*rg.L*(fb?1.4:.8)*a;
+    const gx=-P.s*(P.k==='l'?(P.s>0?b.g.lR:b.g.lL):(P.s>0?b.g.rR:b.g.rL)*(b.id==='b3'?.3:1));
+    if(P.k==='l'){ang=gx+Math.sin(th)*rg.A*(fb?.45:1)*a;lift=Math.max(0,Math.cos(th))*rg.L*(fb?1.4:.8)*a;
       if(drag)ang=Math.sin(performance.now()/110+P.s*1.5)*rg.A*.8}
-    else{ang=-Math.sin(th)*rg.Ar*a*(fb?.8:1);if(drag)ang=P.s*rg.Ar*1.2+Math.sin(performance.now()/120)*rg.Ar*.5}
+    else{ang=gx-Math.sin(th)*rg.Ar*a*(fb?.8:1);if(drag)ang=P.s*rg.Ar*1.2+Math.sin(performance.now()/120)*rg.Ar*.5}
     c.save();c.translate(P.j[0],P.j[1]-lift);c.rotate(ang*Math.PI/180);c.translate(-P.j[0],-P.j[1]);
     c.beginPath();poly(c,P.p);c.clip();c.drawImage(img,0,0,w,h);c.restore();
   }
@@ -279,6 +273,38 @@ function lipSync(b,now,dt){
   const hh=1+k*15,d=`M-14 0Q0 4 14 0Q0 ${4+2*hh} -14 0Z`;
   b.lip.setAttribute('d',d);b.clip.setAttribute('d',d);b.tg.setAttribute('cy',(4+hh)*.75+4);b.tg.style.opacity=k>.25?1:0;
 }
+
+/* ---------- gestos que acompañan lo que dicen ---------- */
+const ACTS={saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
+function guessAct(t){const n=norm(t);
+  if(/\b(hola|bienvenid|chao|adios|hasta luego|saludos?)\b/.test(n))return'saludar';
+  if(/\b(bail|music|ritmo|cancion|fiesta)/.test(n))return'bailar';
+  if(/\b(salt|brinc)/.test(n))return'saltar';
+  if(/\b(vuelta|giro|girar)\b/.test(n))return'girar';
+  if(/\b(genial|bravo|excelente|felicitaciones|increible|lo maximo|que emocion|super)\b/.test(n))return'celebrar';
+  if(/^(no|nop|para nada|nunca|jamas)\b/.test(n))return'negar';
+  if(/^(si|claro|exacto|por supuesto|de acuerdo|listo|correcto)\b/.test(n))return'asentir';
+  if(/(mmm|hmm|creo que|depende|buena pregunta|interesante|dejame pensar)/.test(n))return'pensar';
+  return null}
+const SPIN=[['front',false],['q',false],['side',false],['back',false],['side',true],['q',true],['front',false]];
+function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let view=null;
+  if(b.state==='talk'){
+    if(b.pend&&b.sp&&b.sp.on){b.act={k:b.pend,t0:now};b.pend=null}
+    const o=b.open;g.rR=o*9*(.6+.4*Math.sin(now/260));g.rL=o*7*(.6+.4*Math.sin(now/310+2));}   /* manos que acompañan la voz */
+  else{b.pend=null;if(b.act&&b.act.k!=='bailar'&&b.act.k!=='celebrar')b.act=null}
+  const A=b.act;if(!A)return null;const d=ACTS[A.k]||0,t=(now-A.t0)/1000;if(!d||t>d){b.act=null;return null}
+  const env=Math.min(1,t*4,(d-t)*4),u=s0/.5,TAU=Math.PI*2;
+  switch(A.k){
+    case'saludar':g.rR=(14+Math.sin(t*15)*9)*env;g.rot=Math.sin(t*15)*1.5*env;break;
+    case'celebrar':g.rL=g.rR=(14+Math.sin(t*18)*6)*env;g.y=Math.abs(Math.sin(t*TAU*1.1))*16*u*env;break;
+    case'saltar':{const ph=Math.sin(t*TAU*1.2);g.y=Math.max(0,ph)*30*u*env;g.sq=ph<0?-ph*.06*env:0;g.rL=g.rR=Math.max(0,ph)*14*env;g.lL=g.lR=Math.max(0,ph)*8*env;break}
+    case'bailar':{const ph=Math.sin(t*TAU*1.6);g.rot=ph*7*env;g.y=Math.abs(ph)*7*u*env;g.rL=(10+ph*10)*env;g.rR=(10-ph*10)*env;g.lL=Math.max(0,ph)*10*env;g.lR=Math.max(0,-ph)*10*env;break}
+    case'asentir':{const ph=Math.abs(Math.sin(t*TAU*1.7));g.y=-ph*4*u*env;g.sq=ph*.05*env;break}
+    case'negar':g.rot=Math.sin(t*TAU*2.2)*6*env;break;
+    case'pensar':g.rot=-6*env;g.rR=10*env;g.y=Math.sin(t*2)*2*u*env;break;
+    case'girar':view=SPIN[Math.min(SPIN.length-1,Math.floor(t/d*SPIN.length))];break;
+  }
+  return view}
 let last=performance.now();
 function tick(now){
   const dt=Math.min(.04,(now-last)/1000);last=now;
@@ -296,9 +322,9 @@ function tick(now){
       const nx=b.x+(b.px-b.x)*ease(16,dt),ny=b.y+(b.py-b.y)*ease(16,dt);
       b.vx=(nx-b.x)/dt;b.vy=(ny-b.y)/dt;b.x=nx;b.y=ny;
     }else{const f=Math.exp(-dt*5);b.vx*=f;b.vy*=f;
-      if(b.state==='idle'&&now>b.until&&!talker&&!listening){rndTarget(b);b.state='walk'}}
+      if(b.state==='idle'&&!talker&&!listening&&(now>b.until||(now>b.nudge&&freeScore(b,b.x,b.y)<sepDist()*.8))){b.nudge=now+1500;rndTarget(b);b.state='walk'}}
     if(b.state!=='drag'){
-      for(const o of BOTS)if(o!==b){const dx=b.x-o.x,dy=(b.y-o.y)*2,d=Math.hypot(dx,dy);if(d<95&&d>0){const f=(95-d)/95*140*dt;b.vx+=dx/d*f;b.vy+=dy/d*f*.5}}
+      const R=sepDist()*.85;for(const o of BOTS)if(o!==b){const dx=b.x-o.x||.1,dy=(b.y-o.y)*1.8,d=Math.hypot(dx,dy);if(d<R){const f=(R-d)/R*(b.state==='talk'?60:260)*dt;b.vx+=dx/d*f;b.vy+=dy/d*f*.5}}
       b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(b.x<30||b.x>W-30){b.x=clamp(b.x,30,W-30);b.vx*=-.3}
       const cy=clamp(b.y,floorTop(),floorBot());if(cy!==b.y){b.y+=(cy-b.y)*ease(7,dt);b.vy*=.9}
@@ -316,6 +342,8 @@ function tick(now){
       if(reduce){b.flip=b.want.f;setView(b,b.want.v,false);b.sx=b.flip?-1:1}
       else{b.sx-=Math.sign(b.sx||1)*dt*9;if(Math.abs(b.sx)<.08){b.flip=b.want.f;setView(b,b.want.v,false);b.sx=(b.flip?-1:1)*.08}}
     }else{setView(b,b.want.v);const t=b.flip?-1:1;b.sx+=(t-b.sx)*(reduce?1:ease(14,dt))}
+    const gv=reduce?null:gesture(b,now,s0);
+    if(gv){b.view=gv[0];b.flip=gv[1];b.sx=gv[1]?-1:1;b.want={v:gv[0],f:gv[1]};b.cand={v:gv[0],f:gv[1],t:now}}
     /* --- sprite --- */
     const talkF=b.state==='talk'&&b.view==='front'&&!b.flip,img=talkF?b.I.nm:b.I[b.view];
     if(talkF)lipSync(b,now,dt);
@@ -333,7 +361,7 @@ function tick(now){
       qy=1-.01*Math.cos(2*b.phase)*b.amp+.012*Math.sin(b.breath)*(1-b.amp);qx=1/Math.sqrt(qy);
       if(b.state==='listen')bob-=Math.sin(now/260)**2*5*s0/.5;
     }
-    const up=b.lift-bob;
+    const up=b.lift-bob+b.g.y;rot+=b.g.rot;qy*=1-b.g.sq;qx=1/Math.sqrt(qy);
     b.body.style.transform=`translate(-50%,${-up}px) rotate(${rot}deg) scale(${b.sx*qx*dep},${qy*dep})`;
     b.el.style.transform=`translate(${b.x}px,${b.y}px)`;b.el.style.zIndex=Math.round(b.y);
     const sw=Math.max(w,180)*s0*dep*.75,sk=clamp(1-up/90,.55,1);
@@ -372,10 +400,12 @@ function bubble(b,t){if(t==null){b.bub.classList.remove('on');return}
   if(t==='…'){b.bub.innerHTML='<span class="dots"><span></span><span></span><span></span></span>'}else b.bub.textContent=t;
   b.bub.classList.add('on');clearTimeout(b.bt)}
 function bubbleLater(b,ms){clearTimeout(b.bt);b.bt=setTimeout(()=>bubble(b,null),ms)}
-function log(who,t){transcript.push({who,t});const p=document.createElement('p');const n=document.createElement('b');n.textContent=who+': ';p.append(n,t);lines.append(p);lines.scrollTop=1e6}
+function log(who,t){transcript.push({who,t});if(transcript.length>40)transcript.shift()}
 function chipState(b,t){chips[BOTS.indexOf(b)].querySelector('.st').textContent=t?t+' · ':''}
 
 /* ---------- IA ---------- */
+/* nombres y cómo los suele escribir el reconocimiento de voz */
+const ALIAS={b1:/\b(chispa|chispas|chispita|chipa|chisp)\b/,b2:/\b(lumo|lumito|lumos|luma|lume|lomo|plumo|lumbo)\b/,b3:/\b(nubi|nubis|nuby|nubbi|nuvi|nobi|nubia|nubie|newbie|nubecita)\b/};
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 async function ask(b,onText){
   const hist=transcript.slice(-12).map(l=>`${l.who}: ${l.t}`).join('\n');
@@ -389,13 +419,13 @@ ${hist}
 
 Responde ahora solo como ${b.name}.`;
   if(SRV.chat){try{const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:b.id,history:transcript.slice(-12)})});
-      const j=await r.json().catch(()=>({}));if(r.ok&&j.text)return j.text;
+      const j=await r.json().catch(()=>({}));if(r.ok&&j.text)return{text:j.text,act:j.action};
       if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}}
   if(ai){try{const r=await ai(prompt,{modelTier:'quick',cache:false,onText:({text})=>{if(text&&text!=='Thinking...')onText(text)}});
-      const t=(r.text||'').trim();if(t)return t}
+      const t=(r.text||'').trim();if(t)return{text:t}}
     catch(e){if(e&&e.code==='not_granted')ai=null;
       if(e&&e.code==='rate_limited')status.textContent='Demasiadas preguntas seguidas; espera un momento.'}}
-  const c=b.canned;return c[Math.floor(Math.random()*c.length)];
+  const c=b.canned;return{text:c[Math.floor(Math.random()*c.length)]};
 }
 let curBot=null,primed=false;
 function heard(b){if(b&&b.sp&&!b.sp.on){b.sp.on=true;b.sp.t0=performance.now()}if(b&&b.sp)b.sp.heard=true}
@@ -469,32 +499,13 @@ function nativeSpeak(b,t,cfg){return new Promise(res=>{
   const ka=setInterval(()=>{try{if(ss.speaking)ss.resume()}catch(e){}},5000);
   setTimeout(()=>{ss.speak(u);try{ss.resume()}catch(e){}},80)})}
 
-/* ---- panel de voces ---- */
-const vp=$('#vp'),vbtn=$('#vbtn');
-vbtn.onclick=()=>{vp.hidden=!vp.hidden;vbtn.setAttribute('aria-expanded',!vp.hidden);if(!vp.hidden)buildVoiceUI()};
-$('#vx').onclick=()=>{vp.hidden=true;vbtn.setAttribute('aria-expanded','false')};
-const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function buildVoiceUI(){if(vp.hidden)return;
-  const vs=esVoices(),lat=vs.filter(v=>vRank(v)<20).length;
-  $('#vnote').textContent=SRV.tts?'Voces profesionales del servidor activas: cada bot tiene su propia voz. Puedes cambiarla aquí.':vs.length?(lat>=3?`Tu navegador tiene ${lat} voces latinoamericanas: cada bot usa una distinta, con su propio tono y velocidad.`:lat?`Tu navegador solo tiene ${lat} voz latinoamericana, así que los bots se distinguen por tono y velocidad. Para tres voces distintas (Salome y Gonzalo de Colombia, entre otras) abre esta página en Microsoft Edge.`:`Tu navegador solo tiene voces de España; para acento colombiano usa Microsoft Edge (voces Salome y Gonzalo) o Chrome.`):'Tu navegador no ofrece voces en español; se usan las voces de Claude.';
-  $('#vrows').innerHTML=BOTS.map(b=>{const c=cfgFor(b);
-    const opts=(SRV.tts?`<option value="s:"${c.engine==='server'?' selected':''}>Voz profesional (${esc(SRV.provider)})</option>`:'')+vs.map(v=>`<option value="n:${esc(v.voiceURI)}"${c.engine==='native'&&c.voice&&c.voice.voiceURI===v.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')
-      +(tts?['airy','glassy','buttery','rounded'].map(n=>`<option value="c:${n}"${c.engine==='claude'&&c.claudeVoice===n?' selected':''}>Voz de Claude: ${n}</option>`).join(''):'');
-    return`<div class="vr" data-id="${b.id}"><b>${b.name}</b><button class="pill vt">Probar</button>
-      <select aria-label="Voz de ${b.name}">${opts||'<option>Voz predeterminada</option>'}</select>
-      <div class="sl"><label>Tono<input type="range" class="vpi" min="0.3" max="2" step="0.05" value="${c.pitch}"></label>
-      <label>Velocidad<input type="range" class="vra" min="0.6" max="1.5" step="0.05" value="${c.rate}"></label></div></div>`}).join('');
-  document.querySelectorAll('.vr').forEach(row=>{const id=row.dataset.id,b=BOTS.find(x=>x.id===id);
-    const up=()=>{const v=row.querySelector('select').value,c=VCFG[id]={...(VCFG[id]||{})};
-      if(v.startsWith('s:'))c.engine='server';else if(v.startsWith('n:')){c.engine='native';c.uri=v.slice(2)}else if(v.startsWith('c:')){c.engine='claude';c.cv=v.slice(2)}
-      c.pitch=+row.querySelector('.vpi').value;c.rate=+row.querySelector('.vra').value;saveV()};
-    row.querySelectorAll('select,input').forEach(el=>el.onchange=up);
-    row.querySelector('.vt').onclick=async()=>{prime();up();if(busy||listening)return;busy=true;await say(b,`Hola, soy ${b.name}. Así suena mi voz.`);busy=false;if(/está hablando/.test(status.textContent))status.textContent=''};
-  });
-}
-if('speechSynthesis'in window)speechSynthesis.addEventListener('voiceschanged',buildVoiceUI);
+function buildVoiceUI(){}
 
-async function say(b,r){
+async function say(b,r,act){
+  act=act&&act in ACTS?act:guessAct(r);
+  if(act==='acercarse'&&!reduce){rndTarget(b,true);b.state='walk';const t0=performance.now();
+    while(b.state==='walk'&&performance.now()-t0<2600)await new Promise(z=>setTimeout(z,60))}
+  b.pend=act&&ACTS[act]?act:null;b.act=null;
   b.state='talk';chipState(b,'hablando');status.textContent=`${b.name} está hablando`;bubble(b,null);
   await speak(b,r);
   b.state='idle';b.until=performance.now()+2500+Math.random()*2000;chipState(b,'');
@@ -505,15 +516,15 @@ async function handle(text){
   busy=true;cap.textContent='';txt.value='';$('#hint').style.opacity=0;
   log('Tú',text);
   const n=norm(text);let targets;
-  const named=BOTS.filter(b=>new RegExp('\\b'+norm(b.name)+'\\b').test(n));
-  if(group||/\b(todos|todas|everyone|all)\b/.test(n))targets=BOTS.slice();
-  else if(named.length){targets=named;select(BOTS.indexOf(named[0]))}
+  const named=BOTS.map(b=>({b,i:n.search(ALIAS[b.id])})).filter(x=>x.i>=0).sort((x,y)=>x.i-y.i).map(x=>x.b);
+  if(/\b(todos|todas|los tres|ustedes)\b/.test(n)||(group&&!named.length))targets=BOTS.slice();
+  else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
   for(const b of targets){
     b.state='think';chipState(b,'pensando');bubble(b,'…');status.textContent=`${b.name} está pensando…`;
     const r=await ask(b,()=>{});
-    log(b.name,r);
-    await say(b,r);
+    log(b.name,r.text);
+    await say(b,r.text,r.act);
   }
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
 }

@@ -44,7 +44,9 @@ const BOTS = {
 
 const RULES = `Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tranquilo); viven juntos en una pantalla y el usuario les habla por voz.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
-Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.`;
+Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
+Te mueves en la pantalla: empieza SIEMPRE con un gesto entre corchetes que acompañe lo que dices, elegido de esta lista: [saludar] [saltar] [bailar] [celebrar] [asentir] [negar] [pensar] [girar] [acercarse] [quieto]. Si te piden un movimiento (bailar, saltar, dar una vuelta, venir), hazlo con el gesto. Ejemplo: [saludar] ¡Hola! ¿Cómo estás?`;
+const ACTIONS = ['saludar', 'saltar', 'bailar', 'celebrar', 'asentir', 'negar', 'pensar', 'girar', 'acercarse', 'quieto'];
 
 /* ---------------- Claude ---------------- */
 const MODEL = env.CLAUDE_MODEL || 'claude-opus-5-5';
@@ -66,8 +68,12 @@ async function chat(botId, history) {
     messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\nResponde ahora solo como ${b.name}.` }],
   });
   if (msg.stop_reason === 'refusal') return null;
-  const text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
-  return text.replace(/[*_#`>]/g, '').slice(0, 300) || null;
+  let text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
+  const m = text.match(/^\s*\[([^\]]+)\]/);
+  let action = m ? m[1].trim().toLowerCase() : null;
+  if (!ACTIONS.includes(action)) action = null;
+  text = text.replace(/\[[^\]]*\]/g, '').replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return text ? { text, action } : null;
 }
 
 /* ---------------- Voz ---------------- */
@@ -145,7 +151,8 @@ http.createServer(async (req, res) => {
         if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
         const history = Array.isArray(body.history) ? body.history : [];
         try {
-          return send(res, 200, { text: await chat(body.bot, history) });
+          const r = await chat(body.bot, history);
+          return send(res, 200, r || { text: null });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
           if (e instanceof Anthropic.AuthenticationError) { console.error('Clave de Anthropic no válida'); return send(res, 503, { error: 'Credenciales de Claude no válidas' }); }
