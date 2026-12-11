@@ -46,15 +46,15 @@ const BOTS = {
 const RULES = `Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tranquilo); viven juntos en una pantalla y el usuario les habla por voz.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
 Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
-Te mueves en la pantalla: empieza SIEMPRE con un gesto entre corchetes que acompañe lo que dices, elegido de esta lista: [saludar] [saltar] [bailar] [celebrar] [asentir] [negar] [pensar] [girar] [acercarse] [quieto]. Si te piden un movimiento (bailar, saltar, dar una vuelta, venir), hazlo con el gesto. Ejemplo: [saludar] ¡Hola! ¿Cómo estás?`;
-const ACTIONS = ['saludar', 'saltar', 'bailar', 'celebrar', 'asentir', 'negar', 'pensar', 'girar', 'acercarse', 'quieto'];
+Te mueves en la pantalla: empieza SIEMPRE con un gesto entre corchetes que acompañe lo que dices, elegido de esta lista: [saludar] [reir] [saltar] [bailar] [celebrar] [asentir] [negar] [pensar] [girar] [acercarse] [quieto]. Si te piden un movimiento (bailar, saltar, dar una vuelta, venir), hazlo con el gesto. Ejemplo: [saludar] ¡Hola! ¿Cómo estás?`;
+const ACTIONS = ['saludar', 'reir', 'saltar', 'bailar', 'celebrar', 'asentir', 'negar', 'pensar', 'girar', 'acercarse', 'quieto'];
 
 /* ---------------- Claude ---------------- */
 const MODEL = env.CLAUDE_MODEL || 'claude-opus-5-5';
 let claude = null;
 try { claude = new Anthropic(); } catch { claude = null; } // sin credenciales: la página usa respuestas de reserva
 
-async function chat(botId, history) {
+async function chat(botId, history, group) {
   const b = BOTS[botId];
   const convo = history.slice(-12)
     .map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 400)}`).join('\n');
@@ -66,7 +66,7 @@ async function chat(botId, history) {
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     system: `${b.persona}\n${RULES}`,
-    messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\nResponde ahora solo como ${b.name}.` }],
+    messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\n${group ? 'Los tres van a reaccionar casi al mismo tiempo, como en coro: responde con una reacción muy corta y natural (de 1 a 6 palabras; si es para reírse, ríete con «¡jajaja!»). ' : ''}Responde ahora solo como ${b.name}.` }],
   });
   if (msg.stop_reason === 'refusal') return null;
   let text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
@@ -166,7 +166,7 @@ http.createServer(async (req, res) => {
         if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
         const history = Array.isArray(body.history) ? body.history : [];
         try {
-          const r = await chat(body.bot, history);
+          const r = await chat(body.bot, history, !!body.group);
           return send(res, 200, r || { text: null });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });

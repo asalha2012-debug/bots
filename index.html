@@ -173,7 +173,7 @@ function pickSpot(b,front){const[lo,hi]=slot(b);if(hi<=lo)return[b.x,floorY()];
 function trySwap(b){const arr=BOTS.slice().sort((a,c)=>a.x-c.x),i=arr.indexOf(b),o=arr[i+(Math.random()<.5?-1:1)];
   if(!o||o.state!=='idle'||o.swap)return false;
   b.swap=o;o.swap=b;b.behind=true;o.behind=false;b.tx=o.x;o.tx=b.x;b.ty=o.ty=floorY();b.state=o.state='walk';return true}
-function separate(dt){const arr=BOTS.slice().sort((a,c)=>a.x-c.x);
+function separate(dt){const arr=BOTS.slice().sort((a,c)=>a.x-c.x),x0=arr.map(b=>b.x);
   for(let it=0;it<4;it++){
     for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1];
       if(a.swap===c)continue;
@@ -185,7 +185,8 @@ function separate(dt){const arr=BOTS.slice().sort((a,c)=>a.x-c.x);
     for(const b of arr){const m=halfW(b)+4;b.x=clamp(b.x,m,W-m)}}
   /* si el bot arrastrado empuja a otro contra el borde, el arrastrado se detiene */
   for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1],need=gapOf(a,c)-(c.x-a.x);if(need<=0||a.swap===c)continue;
-    if(a.state==='drag'){a.x-=need;a.px=Math.min(a.px,a.x)}else if(c.state==='drag'){c.x+=need;c.px=Math.max(c.px,c.x)}}}
+    if(a.state==='drag'){a.x-=need;a.px=Math.min(a.px,a.x)}else if(c.state==='drag'){c.x+=need;c.px=Math.max(c.px,c.x)}}
+  arr.forEach((b,i)=>{const v=dt>0?(b.x-x0[i])/dt:0;b.sepV=(b.sepV||0)+(v-(b.sepV||0))*Math.min(1,dt*10)})}
 function rndTarget(b,front){const [x,y]=pickSpot(b,front);b.tx=x;b.ty=y}
 function resize(){const r=stage.getBoundingClientRect();const first=!W,pw=W;W=r.width;H=r.height;
   BOTS.forEach((b,i)=>{if(!first&&pw){b.x*=W/pw;b.tx*=W/pw}
@@ -278,9 +279,10 @@ function lipSync(b,now,dt){
 }
 
 /* ---------- gestos que acompañan lo que dicen ---------- */
-const ACTS={saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
+const ACTS={reir:2.2,saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
 function guessAct(t){const n=norm(t);
-  if(/\b(hola|bienvenid|chao|adios|hasta luego|saludos?)\b/.test(n))return'saludar';
+  if(/\b(ja(ja)+|je(je)+|ji(ji)+|jaj\w*)\b/.test(n))return'reir';
+  if(/\b(hola|bienvenid|chao|adios|hasta luego|saludos?|nos vemos)\b/.test(n))return'saludar';
   if(/\b(bail|music|ritmo|cancion|fiesta)/.test(n))return'bailar';
   if(/\b(salt|brinc)/.test(n))return'saltar';
   if(/\b(vuelta|giro|girar)\b/.test(n))return'girar';
@@ -303,6 +305,7 @@ function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let 
     case'saltar':{const ph=Math.sin(t*TAU*1.2);g.y=Math.max(0,ph)*30*u*env;g.sq=ph<0?-ph*.06*env:0;g.rL=g.rR=Math.max(0,ph)*14*env;g.lL=g.lR=Math.max(0,ph)*8*env;break}
     case'bailar':{const ph=Math.sin(t*TAU*1.6);g.rot=ph*7*env;g.y=Math.abs(ph)*7*u*env;g.rL=(10+ph*10)*env;g.rR=(10-ph*10)*env;g.lL=Math.max(0,ph)*10*env;g.lR=Math.max(0,-ph)*10*env;break}
     case'asentir':{const ph=Math.abs(Math.sin(t*TAU*1.7));g.y=-ph*4*u*env;g.sq=ph*.05*env;break}
+    case'reir':{const ph=Math.abs(Math.sin(t*TAU*3.2));g.y=ph*6*u*env;g.rot=Math.sin(t*TAU*5)*3*env;g.sq=(1-ph)*.04*env;g.rL=g.rR=6*env;break}
     case'negar':g.rot=Math.sin(t*TAU*2.2)*6*env;break;
     case'pensar':g.rot=-6*env;g.rR=10*env;g.y=Math.sin(t*2)*2*u*env;break;
     case'girar':view=SPIN[Math.min(SPIN.length-1,Math.floor(t/d*SPIN.length))];break;
@@ -317,28 +320,28 @@ function tick(now){
   for(const b of BOTS){
     const dep=depth(b.y),max=b.speed*dep;
     /* --- movimiento con aceleración y frenado suaves --- */
-    if(b.state==='walk'){
+    if(b.state==='walk'||(b.state==='talk'&&b.tgo)){
       const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy);
       b.stuck=Math.hypot(b.vx,b.vy)<6&&d>=3?(b.stuck||0)+dt:0;
-      if((d<3&&Math.hypot(b.vx,b.vy)<10)||b.stuck>.8){b.state='idle';b.stuck=0;b.until=now+1800+Math.random()*3500}
+      if((d<3&&Math.hypot(b.vx,b.vy)<10)||b.stuck>.8){b.stuck=0;if(b.state==='talk'){b.tgo=false;b.vx=b.vy=0}else{b.state='idle';b.until=now+1800+Math.random()*3500}}
       else{const k=Math.min(1,d/90),dvx=dx/d*max*k,dvy=dy/d*max*k*.8;
         b.vx+=(dvx-b.vx)*ease(2.6,dt);b.vy+=(dvy-b.vy)*ease(2.6,dt);
-        if(!b.swap&&d>120&&Math.random()<dt*.15){const[lo,hi]=slot(b);b.tx=clamp(b.tx+(Math.random()-.5)*160,Math.min(lo,hi),Math.max(lo,hi));b.ty=clamp(b.ty+(Math.random()-.5)*80,floorTop(),floorBot())}}
+        if(b.state==='walk'&&!b.swap&&d>120&&Math.random()<dt*.15){const[lo,hi]=slot(b);b.tx=clamp(b.tx+(Math.random()-.5)*160,Math.min(lo,hi),Math.max(lo,hi));b.ty=clamp(b.ty+(Math.random()-.5)*80,floorTop(),floorBot())}}
     }else if(b.state==='drag'){
       const nx=b.x+(b.px-b.x)*ease(16,dt),ny=b.y+(b.py-b.y)*ease(16,dt);
       b.vx=(nx-b.x)/dt;b.vy=(ny-b.y)/dt;b.x=nx;b.y=ny;
-    }else{const f=Math.exp(-dt*5);b.vx*=f;b.vy*=f;
+    }else{const f=Math.exp(-dt*30);b.vx*=f;b.vy*=f;
       if(b.state==='idle'&&!talker&&!listening&&now>b.until){if(!(Math.random()<.2&&trySwap(b))){rndTarget(b);b.state='walk'}}}
     if(b.state!=='drag'){
       b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(b.x<30||b.x>W-30){b.x=clamp(b.x,30,W-30);b.vx*=-.3}
       const cy=clamp(b.y,floorTop(),floorBot());if(cy!==b.y){b.y+=(cy-b.y)*ease(7,dt);b.vy*=.9}
     }
-    const spd=Math.hypot(b.vx,b.vy),walking=b.state==='walk'||(b.state==='idle'&&spd>15);
+    const pv=b.sepV||0,spd=Math.max(Math.hypot(b.vx,b.vy),Math.abs(pv)),walking=b.state==='walk'||(b.state==='talk'&&b.tgo)||(b.state!=='drag'&&spd>15);
     b.amp+=((walking?clamp(spd/(b.speed*.55),0,1):0)-b.amp)*ease(6,dt);
     /* --- hacia dónde mira (con histéresis para no parpadear) --- */
     let dv='front',df=false;
-    if(walking&&spd>10)[dv,df]=viewFor(b.vx,b.vy);
+    if(walking&&spd>10&&b.state!=='talk')[dv,df]=Math.abs(b.vx)>Math.abs(pv)?viewFor(b.vx,b.vy):viewFor(pv,0);
     else if(b.state==='idle'&&talker&&talker!==b){const dx=talker.x-b.x;[dv,df]=Math.abs(dx)<40?['front',false]:['q',dx<0]}
     if(dv!==b.cand.v||df!==b.cand.f)b.cand={v:dv,f:df,t:now};
     if(now-b.cand.t>(walking?140:90))b.want={v:b.cand.v,f:b.cand.f};
@@ -396,7 +399,7 @@ stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag
   if(drag.moved&&drag.b.state==='drag'){drag.b.px=clamp(drag.ox+dx,30,W-30);drag.b.py=clamp(drag.oy+dy,60,H-20)}});
 const endDrag=()=>{if(!drag)return;const b=drag.b;
   if(!drag.moved){select(BOTS.indexOf(b));if(group)setGroup(false)}
-  else if(b.state==='drag'){b.state='idle';b.until=performance.now()+2500;b.el.classList.remove('drag')}
+  else if(b.state==='drag'){b.state='idle';b.vx=b.vy=0;b.until=performance.now()+2500;b.el.classList.remove('drag')}
   drag=null};
 stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
 
@@ -411,8 +414,10 @@ function chipState(){}
 /* ---------- IA ---------- */
 /* nombres y cómo los suele escribir el reconocimiento de voz */
 const ALIAS={b1:/\b(chispa|chispas|chispita|chipa|chisp)\b/,b2:/\b(lumo|lumito|lumos|luma|lume|lomo|plumo|lumbo)\b/,b3:/\b(nubi|nubis|nuby|nubbi|nuvi|nobi|nubia|nubie|newbie|nubecita)\b/};
+const SOCIAL=/\b(hola|holi|saludo|saluden|saludar|buen(os|as) (dias|tardes|noches)|bienvenid\w*|chao|chau|adios|hasta (luego|manana|pronto)|nos vemos|despid\w*|rian\w*|reir|ja(ja)+|je(je)+|carcajada\w*|aplaud\w*|celebr\w*|felicit\w*|cumpleanos|bailen|canten|griten|gracias|bravo|hurra|que viva|abrazo\w*|choquen)\b/;
+const GREET=/^(hola|holi|buen(os|as) (dias|tardes|noches)|chao|chau|adios|hasta (luego|manana|pronto)|nos vemos)\b/;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-async function ask(b,onText){
+async function ask(b,onText,grp){
   const hist=transcript.slice(-12).map(l=>`${l.who}: ${l.t}`).join('\n');
   const prompt=`${b.persona}
 Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tranquilo); viven juntos en una pantalla y el usuario les habla por voz.
@@ -423,7 +428,7 @@ Conversación reciente:
 ${hist}
 
 Responde ahora solo como ${b.name}.`;
-  if(SRV.chat){try{const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:b.id,history:transcript.slice(-12)})});
+  if(SRV.chat){try{const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:b.id,history:transcript.slice(-12),group:!!grp})});
       const j=await r.json().catch(()=>({}));if(r.ok&&j.text)return{text:j.text,act:j.action};
       if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}}
   if(ai){try{const r=await ai(prompt,{modelTier:'quick',cache:false,onText:({text})=>{if(text&&text!=='Thinking...')onText(text)}});
@@ -441,7 +446,7 @@ function wireTts(t){
 }
 function prime(){
   try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}
-  if(!aud){ensureAud();aud.src=SILENT;aud.play().catch(()=>{})}   /* desbloquea el audio en el celular */
+  for(const b of BOTS)if(!b.aud){ensureAud(b);b.aud.src=SILENT;b.aud.play().catch(()=>{})}   /* desbloquea el audio en el celular */
   if(primed||!('speechSynthesis'in window))return;primed=true;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 
@@ -480,20 +485,19 @@ async function speak(b,t){
     if(!b.sp.heard)status.textContent='No he podido reproducir la voz aquí. Sube el volumen o elige otra voz en «Voces».';
   }finally{clearTimeout(kick);curBot=null;b.sp=null}
 }
-let aud=null,audAn=null;
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function ensureAud(){if(aud)return;aud=new Audio();aud.preload='auto';
-  try{if(actx){const src=actx.createMediaElementSource(aud);audAn=actx.createAnalyser();audAn.fftSize=1024;src.connect(audAn);audAn.connect(actx.destination)}}catch(e){audAn=null}}
+function ensureAud(b){if(b.aud)return;const a=b.aud=new Audio();a.preload='auto';
+  try{if(actx){const src=actx.createMediaElementSource(a);b.audAn=actx.createAnalyser();b.audAn.fftSize=1024;src.connect(b.audAn);b.audAn.connect(actx.destination)}}catch(e){b.audAn=null}}
 function serverSpeak(b,t){return new Promise(res=>{
-  ensureAud();let ok=false,done=false;
+  ensureAud(b);const aud=b.aud;let ok=false,done=false;
   const fin=v=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);aud.onplaying=aud.onended=aud.onerror=null;if(b.sp)b.sp.an=null;res(v)};
-  aud.onplaying=()=>{ok=true;if(b.sp){b.sp.an=audAn;heard(b)}};
+  aud.onplaying=()=>{ok=true;if(b.sp){b.sp.an=b.audAn;heard(b)}};
   aud.onended=()=>fin(true);aud.onerror=()=>fin(ok);
   if(actx&&actx.state==='suspended')actx.resume();
   aud.src='api/tts?bot='+b.id+'&text='+encodeURIComponent(t);
   aud.play().catch(()=>fin(false));
   const t1=setTimeout(()=>{if(!ok)fin(false)},9000),t2=setTimeout(()=>fin(true),40000)})}
-const stopAudio=()=>{try{if(aud)aud.pause()}catch(e){}};
+const stopAudio=()=>{for(const b of BOTS)try{if(b.aud)b.aud.pause()}catch(e){}};
 async function claudeSpeak(b,t,cfg){const t0=performance.now();
   try{await tts.speak(t,{voice:cfg.claudeVoice,rate:Math.max(.7,Math.min(1.5,cfg.rate)),language:'es-CO'});return b.sp.heard||performance.now()-t0>1500}
   catch(e){const c=e&&e.code;if(c==='not_granted'){tts=null;buildVoiceUI()}return c==='viewer_stopped'||c==='stopped'}}
@@ -511,14 +515,16 @@ function nativeSpeak(b,t,cfg){return new Promise(res=>{
 
 function buildVoiceUI(){}
 
-async function say(b,r,act){
+async function say(b,r,act,grp){
   act=act&&act in ACTS?act:guessAct(r);
-  if(act==='acercarse'&&!reduce){rndTarget(b,true);b.state='walk';const t0=performance.now();
+  if(grp&&!reduce){const[lo,hi]=slot(b),dx=(Math.random()<.5?-1:1)*(25+Math.random()*30);   /* un pasito mientras reacciona */
+    b.tx=clamp(act==='acercarse'?W/2:b.x+dx,Math.min(lo,hi),Math.max(lo,hi));b.ty=floorY();b.tgo=Math.abs(b.tx-b.x)>8;if(act==='acercarse')act=null}
+  else if(act==='acercarse'&&!reduce){rndTarget(b,true);b.state='walk';const t0=performance.now();
     while(b.state==='walk'&&performance.now()-t0<2600)await new Promise(z=>setTimeout(z,60))}
   b.pend=act&&ACTS[act]?act:null;b.act=null;
   b.state='talk';chipState(b,'hablando');status.textContent=`${b.name} está hablando`;bubble(b,null);
   await speak(b,r);
-  b.state='idle';b.until=performance.now()+2500+Math.random()*2000;chipState(b,'');
+  b.tgo=false;b.state='idle';b.until=performance.now()+2500+Math.random()*2000;chipState(b,'');
 }
 
 async function handle(text){
@@ -530,6 +536,14 @@ async function handle(text){
   if(/\b(todos|todas|los tres|ustedes)\b/.test(n)||(group&&!named.length))targets=BOTS.slice();
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
+  /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
+  const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
+  if(together){
+    for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
+    const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));
+    rs.forEach((r,k)=>log(targets[k].name,r.text));
+    await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true))));
+    status.textContent='';busy=false;return}
   let next=null;
   for(let k=0;k<targets.length;k++){const b=targets[k];
     if(b.swap){b.swap.swap=null;b.swap=null}
