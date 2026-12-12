@@ -63,6 +63,21 @@ const emojisOf = s => (String(s).match(/\p{Extended_Pictographic}(?:\uFE0F|\u200
 
 /* ---------------- Claude ---------------- */
 const MODEL = env.CLAUDE_MODEL || 'claude-opus-5-5';
+// Se puede usar un modelo más rápido para las respuestas cortas y otro para las clases (más largas y con cuentas).
+const CHAT_MODEL = env.CLAUDE_CHAT_MODEL || MODEL;
+const LESSON_MODEL = env.CLAUDE_LESSON_MODEL || MODEL;
+const EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'].includes(env.CLAUDE_EFFORT) ? env.CLAUDE_EFFORT : 'low';
+// Opciones por modelo: sin razonamiento extra donde el modelo lo permite (responde antes),
+// y reintento automático con otro modelo si los filtros de seguridad rechazan la petición (donde existe).
+function modelOpts(model) {
+  const m = String(model), o = { model: m, output_config: { effort: EFFORT } };
+  const lowEffort = ['low', 'medium', 'high'].includes(EFFORT);
+  if (/^claude-haiku-5-5/.test(m) && lowEffort) o.thinking = { type: 'disabled' };
+  else if (/^claude-sonnet-5-5/.test(m) && lowEffort) o.thinking = { type: 'between_tools' };
+  else if (/^claude-opus-5$/.test(m) && lowEffort) o.thinking = { type: 'disabled' };
+  if (/^claude-(opus-5|sonnet-5-5|fable-5|mythos-5)/.test(m)) { o.betas = ['server-side-fallback-2026-07-01']; o.fallbacks = 'default'; }
+  return o;
+}
 let claude = null;
 try { claude = new Anthropic(); } catch { claude = null; } // sin credenciales: la página usa respuestas de reserva
 
@@ -71,13 +86,10 @@ async function chat(botId, history, group, remate) {
   if (!b) return null;
   const convo = history.slice(-12)
     .map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 400)}`).join('\n');
+  const t0 = Date.now();
   const msg = await claude.beta.messages.create({
-    model: MODEL,
+    ...modelOpts(CHAT_MODEL),
     max_tokens: 2000,
-    output_config: { effort: env.CLAUDE_EFFORT || 'low' },
-    // Si los filtros de seguridad rechazan la petición, la API reintenta con otro modelo.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     system: b.mute ? `${b.persona}\n${RULES.split('\n')[0]}\n${NUBI_RULES}` : `${b.persona}\n${RULES}`,
     messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\n${
       b.mute
@@ -85,6 +97,7 @@ async function chat(botId, history, group, remate) {
         : group ? 'Los tres van a reaccionar casi al mismo tiempo, como en coro: responde con una reacción muy corta y natural (de 1 a 6 palabras; si es para reírse, ríete con «¡jajaja!»). ' : ''
     }Responde ahora solo como ${b.name}.` }],
   });
+  console.log(`Claude ${b.name}: ${Date.now() - t0} ms (${msg.model})`);
   if (msg.stop_reason === 'refusal') return null;
   let text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
   if (b.mute) return nubiReply(text);
@@ -119,9 +132,6 @@ const LESSON_SCHEMA = {
     titulo: { type: 'string' },
     entendio: { type: 'boolean' },
     cambio_de_tema: { type: 'boolean' },
-    pregunta: { type: 'string' },
-    bot_pregunta: { type: 'string', enum: ['chispa', 'lumo'] },
-    esperado: { type: 'string' },
     pasos: {
       type: 'array',
       items: {
@@ -159,6 +169,9 @@ const LESSON_SCHEMA = {
         },
       },
     },
+    pregunta: { type: 'string' },
+    bot_pregunta: { type: 'string', enum: ['chispa', 'lumo'] },
+    esperado: { type: 'string' },
   },
 };
 
@@ -202,9 +215,9 @@ const clampN = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Ma
 const str = (v, n) => (typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, n) : '');
 const BOT_IDS = { chispa: 'b1', lumo: 'b2', nubi: 'b3' };
 
-function cleanLesson(L) {
-  if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
-  const pasos = L.pasos.slice(0, 7).map(p => {
+function cleanStep(p) {
+  if (!p || typeof p !== 'object') return null;
+  {
     const dibujo = (Array.isArray(p.dibujo) ? p.dibujo : []).slice(0, 4).map(d => {
       if (!DRAW_TYPES.includes(d.tipo)) return null;
       const o = { tipo: d.tipo, etiqueta: str(d.etiqueta, 18) };
@@ -225,7 +238,11 @@ function cleanLesson(L) {
       cara: FACES.includes(p.cara) ? p.cara : 'normal',
       limpiar: !!p.limpiar, nueva_fila: !!p.nueva_fila, dibujo,
     };
-  }).filter(p => p.dice);
+  }
+}
+function cleanLesson(L) {
+  if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
+  const pasos = L.pasos.slice(0, 7).map(cleanStep).filter(p => p && p.dice);
   const out = {
     titulo: str(L.titulo, 40), pasos, entendio: !!L.entendio, cambio_de_tema: !!L.cambio_de_tema,
     pregunta: L.entendio ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
@@ -235,30 +252,57 @@ function cleanLesson(L) {
   return pasos.length || out.pregunta ? out : null;
 }
 
-async function lesson(firstBot, history, question, ctx) {
+// Lee el JSON de la clase mientras Claude lo escribe y entrega cada paso apenas se cierra.
+function stepScanner(onStep, onMeta) {
+  let pos = 0, inPasos = false, done = false, depth = 0, inStr = false, esc = false, start = -1, meta = {};
+  return text => {
+    if (!meta.titulo) { const m = text.match(/"titulo"\s*:\s*"((?:[^"\\]|\\.)*)"/); if (m) { try { meta.titulo = JSON.parse('"' + m[1] + '"'); onMeta({ titulo: str(meta.titulo, 40) }); } catch {} } }
+    if (!meta.cambio && /"cambio_de_tema"\s*:\s*true/.test(text)) { meta.cambio = true; onMeta({ cambio_de_tema: true }); }
+    if (done) return;
+    if (!inPasos) { const m = /"pasos"\s*:\s*\[/.exec(text); if (!m) return; inPasos = true; pos = m.index + m[0].length; }
+    for (; pos < text.length; pos++) {
+      const ch = text[pos];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') { if (depth === 0) start = pos; depth++; }
+      else if (ch === '}') { depth--; if (depth === 0 && start >= 0) { try { const st = cleanStep(JSON.parse(text.slice(start, pos + 1))); if (st && st.dice) onStep(st); } catch {} start = -1; } }
+      else if (ch === ']' && depth === 0) { done = true; pos++; return; }
+    }
+  };
+}
+
+async function lesson(firstBot, history, question, ctx, emit = () => {}) {
   const convo = history.slice(-8).map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 300)}`).join('\n');
   const first = firstBot === 'b3' || !BOTS[firstBot] ? 'Lumo' : BOTS[firstBot].name;
   const params = {
-    model: MODEL,
+    ...modelOpts(LESSON_MODEL),
     max_tokens: 6000,
-    output_config: { effort: env.CLAUDE_EFFORT || 'low' },
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     system: LESSON_SYSTEM,
     messages: [{ role: 'user', content: ctx && ctx.pregunta
       ? `Conversación reciente:\n${convo}\n\nEstaban explicando «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de comprobación (intento ${clampN(ctx.intento, 1, 20, 1)}): «${str(ctx.pregunta, 260)}»\nRespuesta correcta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEvalúa la respuesta y escribe el guion siguiente.`
       : `Conversación reciente:\n${convo}\n\nLa persona pregunta: «${String(question).slice(0, 400)}»\nEmpieza ${first}. Escribe el guion de la explicación.` }],
   };
-  let msg;
+  const t0 = Date.now();
+  const run = async p => {
+    let sent = 0, first = 0;
+    const scan = stepScanner(st => { if (sent < 7) { sent++; if (!first) first = Date.now() - t0; emit({ type: 'paso', paso: st }); } }, m => emit({ type: 'meta', ...m }));
+    const stream = claude.beta.messages.stream(p);
+    stream.on('text', (_, snap) => scan(snap));
+    const msg = await stream.finalMessage();
+    console.log(`Clase: primer paso en ${first || '-'} ms, completa en ${Date.now() - t0} ms (${msg.model})`);
+    return { msg, sent };
+  };
+  let out;
   try {
-    msg = await claude.beta.messages.create({ ...params, output_config: { ...params.output_config, format: { type: 'json_schema', schema: LESSON_SCHEMA } } });
+    out = await run({ ...params, output_config: { ...params.output_config, format: { type: 'json_schema', schema: LESSON_SCHEMA } } });
   } catch (e) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "entendio": false, "cambio_de_tema": false, "pregunta": "...", "bot_pregunta": "lumo", "esperado": "...", "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}]}';
-    msg = await claude.beta.messages.create(params);
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "lumo", "esperado": "..."}';
+    out = await run(params);
   }
+  const { msg } = out;
   if (msg.stop_reason === 'refusal') return null;
   const text = msg.content.filter(c => c.type === 'text').map(c => c.text).join('');
   const m = text.match(/\{[\s\S]*\}/);
@@ -270,7 +314,7 @@ async function lesson(firstBot, history, question, ctx) {
 const PROVIDER = (env.TTS_PROVIDER ||
   (env.ELEVEN_API_KEY ? 'elevenlabs' : env.AZURE_SPEECH_KEY ? 'azure' : '')).toLowerCase();
 const ttsReady = PROVIDER === 'azure' ? !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION)
-  : PROVIDER === 'elevenlabs' ? !!(env.ELEVEN_API_KEY && Object.values(BOTS).every(b => b.eleven.voice))
+  : PROVIDER === 'elevenlabs' ? !!(env.ELEVEN_API_KEY && Object.values(BOTS).every(b => b.mute || b.eleven.voice))
   : false;
 
 const xml = s => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
@@ -354,8 +398,29 @@ http.createServer(async (req, res) => {
 
       if (url.pathname === '/api/lesson') {
         if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
+        const args = [body.bot, Array.isArray(body.history) ? body.history : [], body.text || '', body.ctx && typeof body.ctx === 'object' ? body.ctx : null];
+        if (body.stream) {
+          // Cada paso sale apenas Claude lo termina: el primer bot empieza a hablar mucho antes.
+          let open = false;
+          const emit = o => {
+            if (!open) { open = true; res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no' }); }
+            res.write(JSON.stringify(o) + '\n');
+          };
+          try {
+            const L = await lesson(...args, emit);
+            if (L) emit({ type: 'fin', lesson: L });
+            else if (open) emit({ type: 'error', status: 502 });
+            else return send(res, 502, { error: 'No se pudo preparar la clase' });
+          } catch (e) {
+            const st = e instanceof Anthropic.RateLimitError ? 429 : 502;
+            console.error('Clase:', e.message?.split('\n')[0]);
+            if (!open) return send(res, st, { error: st === 429 ? 'Límite de la API alcanzado' : 'Error de Claude' });
+            emit({ type: 'error', status: st });
+          }
+          return res.end();
+        }
         try {
-          const L = await lesson(body.bot, Array.isArray(body.history) ? body.history : [], body.text || '', body.ctx && typeof body.ctx === 'object' ? body.ctx : null);
+          const L = await lesson(...args);
           return L ? send(res, 200, L) : send(res, 502, { error: 'No se pudo preparar la clase' });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
@@ -402,6 +467,6 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`Bots en http://localhost:${PORT}`);
-  console.log(`  Claude: ${claude ? MODEL : 'sin credenciales (respuestas de reserva)'}`);
+  console.log(`  Claude: ${claude ? `charla ${CHAT_MODEL} · clases ${LESSON_MODEL}` : 'sin credenciales (respuestas de reserva)'}`);
   console.log(`  Voz:    ${ttsReady ? PROVIDER : 'sin configurar (voces del navegador)'}`);
 });

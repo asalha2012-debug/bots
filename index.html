@@ -776,23 +776,44 @@ function arrange(){clearTimeout(boardT);if(!boardSide()){ZONE=null;return}
   for(const b of arr){x+=halfW(b);if(b.swap){b.swap.swap=null;b.swap=null}b.tx=x;b.ty=floorY();if(b.state==='idle'||b.state==='walk'){b.state='walk';b.rush=true}b.until=performance.now()+9e4;x+=halfW(b)+12}}
 const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|se (hace|calcula|suma|resta|multiplica|divide|ahorra)|ahorr\w*|invert\w*|invier\w*|sumo|resto|multiplico|divido)|por que|cuant[oa]s? (es|son)|ayudame a entender|no entiendo)\b|\d+\s*(\+|-|x|\*|\/|por|mas|menos|entre|dividido)\s*\d+/;
 let LCTX=null;   /* clase en curso: pregunta pendiente para verificar si entendió */
+/* La clase llega por partes (una línea JSON por paso): el primer bot empieza a hablar en cuanto su paso está listo,
+   mientras Claude sigue escribiendo los demás. */
+function lessonStream(body,first){
+  const q=[],st={titulo:'',cambio:false,fin:null,done:false,status:0};let wake=null;
+  const poke=()=>{if(wake){const w=wake;wake=null;w()}};
+  const add=o=>{
+    if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true}
+    else if(o.type==='paso'&&o.paso){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
+    else if(o.type==='fin'&&o.lesson){if(!st.got)(o.lesson.pasos||[]).forEach(p=>add({type:'paso',paso:p}));st.fin=o.lesson;if(o.lesson.titulo)st.titulo=o.lesson.titulo;if(o.lesson.cambio_de_tema)st.cambio=true;
+      if(o.lesson.pregunta&&!o.lesson.entendio)preload(BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
+    else if(o.type==='error')st.status=o.status||502;
+    poke()};
+  (async()=>{try{
+    const r=await fetch('api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,stream:true})});
+    if(!r.ok){st.status=r.status;return}
+    if(!/ndjson/.test(r.headers.get('content-type')||'')||!r.body){const L=await r.json();(L.pasos||[]).forEach(p=>add({type:'paso',paso:p}));add({type:'fin',lesson:L});return}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(ln)try{add(JSON.parse(ln))}catch(e){}}}
+    if(buf.trim())try{add(JSON.parse(buf))}catch(e){}
+  }catch(e){}finally{st.done=true;poke()}})();
+  st.next=async()=>{while(!q.length&&!st.done)await new Promise(z=>wake=z);return q.shift()||null};
+  return st}
 async function runLesson(text,first,ctx){
   for(const b of BOTS){if(b.state!=='drag'){bubble(b,'…')}}
   arrange();
-  let L=null;
-  try{const r=await fetch('api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:first.id,history:transcript.slice(-8),text,ctx:ctx?{titulo:ctx.titulo,resumen:ctx.resumen,pregunta:ctx.pregunta,esperado:ctx.esperado,intento:ctx.intento}:undefined})});
-    if(r.ok)L=await r.json();else if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}
+  const S=lessonStream({bot:first.id,history:transcript.slice(-8),text,ctx:ctx?{titulo:ctx.titulo,resumen:ctx.resumen,pregunta:ctx.pregunta,esperado:ctx.esperado,intento:ctx.intento}:undefined},first);
+  let p=await S.next();
   for(const b of BOTS)bubble(b,null);
-  if(ctx&&L&&L.cambio_de_tema){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null;return false}
+  if(S.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.';
+  if(ctx&&S.cambio){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null;return false}
   if(!CUR)return true;
-  if(!L||(!(L.pasos&&L.pasos.length)&&!L.pregunta)){if(!ctx)ZONE=null;return false}
-  L.pasos=L.pasos||[];
-  if(!ctx||!board.classList.contains('on'))boardShow(L.titulo||(ctx&&ctx.titulo));
-  else{bi.querySelectorAll('.qrow').forEach(r=>r.remove());if(L.titulo)bt.textContent='📚 '+L.titulo;arrange()}
-  const P=L.pasos.map(p=>({...p,b:BOTS.find(x=>x.id===p.bot)||first}));
-  if(P[0])preload(P[0].b,P[0].dice);
-  for(let k=0;k<P.length;k++){const p=P[k];if(!CUR)return true;
-    if(P[k+1])preload(P[k+1].b,P[k+1].dice);
+  if(!p&&!(S.fin&&S.fin.pregunta)){if(!ctx)ZONE=null;return false}
+  if(!ctx||!board.classList.contains('on'))boardShow(S.titulo||(ctx&&ctx.titulo));
+  else{bi.querySelectorAll('.qrow').forEach(r=>r.remove());if(S.titulo)bt.textContent='📚 '+S.titulo;arrange()}
+  const P=[];
+  for(;p;p=await S.next()){p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(!CUR)return true;
+    if(S.titulo&&bt.textContent!=='📚 '+S.titulo)bt.textContent='📚 '+S.titulo;
     log(p.b.name,p.dice);
     for(let t=0;t<40&&p.b.state==='walk';t++)await new Promise(z=>setTimeout(z,80));   /* llega a su sitio antes de hablar */
     let drawn=false;const draw=()=>{if(!drawn){drawn=true;boardStep(p)}};
@@ -803,6 +824,7 @@ async function runLesson(text,first,ctx){
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
   if(!CUR)return true;
+  const L=S.fin||{titulo:S.titulo,pregunta:'',entendio:false};
   const said=P.map(p=>p.b.name+': '+p.dice);
   if(L.pregunta&&!L.entendio){
     const qb=BOTS.find(x=>x.id===L.bot_pregunta)||P[P.length-1]&&P[P.length-1].b||first;
