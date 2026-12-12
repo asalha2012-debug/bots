@@ -53,6 +53,11 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 .name{position:absolute;left:0;top:8px;transform:translateX(-50%);font:600 13px Fredoka,sans-serif;color:var(--mute);white-space:nowrap;pointer-events:none}
 .bubble{position:absolute;left:0;bottom:0;width:max-content;max-width:min(300px,70vw);background:#fff;color:#2a1450;border-radius:20px;padding:10px 14px;font-size:16px;line-height:1.4;box-shadow:0 8px 24px rgba(42,20,80,.18);opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
 .bubble.on{opacity:1;transform:none}
+.bubble.pict{font-size:34px;line-height:1.1;padding:8px 14px;letter-spacing:2px;border-radius:24px}
+.bubble.pict.on{animation:pictIn .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pictIn{from{transform:scale(.3);opacity:0}}
+.fx{position:absolute;left:0;bottom:0;font-size:22px;pointer-events:none;z-index:5;animation:fxUp 1.9s ease-out forwards}
+@keyframes fxUp{from{transform:translate(var(--x),0) scale(.4);opacity:0}15%{opacity:1;transform:translate(var(--x),-10px) scale(1)}to{transform:translate(calc(var(--x) + var(--dx)),-70px) scale(.9);opacity:0}}
 .bubble::after{content:"";position:absolute;bottom:-8px;left:var(--tail,50%);margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
 .dots span{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--pur);animation:dot 1s infinite}
 .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
@@ -160,10 +165,10 @@ const BOTS=[
   sz:{front:[160,310],q:[165,310],side:[154,311],back:[161,310]},
   persona:'Eres Lumo, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
   canned:['Mmm, buena pregunta. Déjame pensarlo.','Dato curioso: los pulpos tienen tres corazones.','Interesante. ¿Por qué lo preguntas?','Depende del punto de vista.']},
- {id:'b3',av:'20%',mouth:[162.5,115,11,0],name:'Nubi',traits:'Tranquilo · Amable · Adorable',voice:'buttery',ttsRate:.85,pitch:.6,rate:.82,gender:'f',speed:55,
+ {id:'b3',av:'20%',mouth:[162.5,115,11,0],name:'Nubi',traits:'Tierno · Inocente · Sin palabras',voice:'buttery',ttsRate:.85,pitch:.6,rate:.82,gender:'f',speed:55,
   sz:{front:[291,285],q:[271,285],side:[218,287],back:[302,286]},
-  persona:'Eres Nubi, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres tranquilo, amable y adorable: hablas despacio, con calma y mucho cariño, y transmites paz.',
-  canned:['Hola… qué bueno que estés aquí.','Tranquilo, todo va a salir bien.','Gracias por contarme.','Un abrazo suavecito para ti.']}
+  mute:true,persona:'Eres Nubi, un bot morado redondito y abrazable, el inocente del grupo. Nunca hablas con palabras: solo haces sonidos de expresión (¡Jijiji!, Awww…, ¡Oooh!, ¿Mmm?, ¡Yupiii!) y te expresas con la cara, el cuerpo y dibujitos.',
+  canned:['¡Jijiji!','Awww…','¿Mmm?','¡Yupiii!','¡Oooh!'],cannedEmo:['💜','🌷✨','🙈','🫧','🍪']}
 ];
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),cap={textContent:''},status=$('#status'),mic=$('#mic');
@@ -344,7 +349,8 @@ function lipSync(b,now,dt){
 }
 
 /* ---------- gestos que acompañan lo que dicen ---------- */
-const ACTS={senalar:4,reir:2.2,saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
+const ACTS={senalar:4,reir:2.2,saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0,
+  esconderse:2.6,temblar:1.6,aplaudir:2,abrazar:2.4,rebotar:2.2,desmayarse:2.8,estirarse:2,asomarse:2.4,mecerse:3};
 function guessAct(t){const n=norm(t);
   if(/\b(ja(ja)+|je(je)+|ji(ji)+|jaj\w*)\b/.test(n))return'reir';
   if(/\b(hola|bienvenid|chao|adios|hasta luego|saludos?|nos vemos)\b/.test(n))return'saludar';
@@ -361,7 +367,7 @@ function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let 
   if(b.state==='talk'){
     if(b.pend&&b.sp&&b.sp.on){b.act={k:b.pend,t0:now};b.pend=null}
     const o=b.open;g.rR=o*9*(.6+.4*Math.sin(now/260));g.rL=o*7*(.6+.4*Math.sin(now/310+2));}   /* manos que acompañan la voz */
-  else{b.pend=null;if(b.act&&b.act.k!=='bailar'&&b.act.k!=='celebrar')b.act=null}
+  else{b.pend=null;if(b.act&&b.act.k!=='bailar'&&b.act.k!=='celebrar'&&!b.act.keep)b.act=null}
   const A=b.act;if(!A)return null;const d=ACTS[A.k]||0,t=(now-A.t0)/1000;if(!d||t>d){b.act=null;return null}
   const env=Math.min(1,t*4,(d-t)*4),u=s0/.5,TAU=Math.PI*2;
   switch(A.k){
@@ -375,8 +381,97 @@ function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let 
     case'senalar':g.rR=(16+Math.sin(t*3)*3)*env;g.rot=(boardSide()?-4:-1.5)*env;break;
     case'pensar':g.rot=-6*env;g.rR=10*env;g.y=Math.sin(t*2)*2*u*env;break;
     case'girar':view=SPIN[Math.min(SPIN.length-1,Math.floor(t/d*SPIN.length))];break;
+    case'esconderse':g.sq=.2*env;g.rL=g.rR=22*env;g.rot=Math.sin(t*38)*1.2*env;if(t>.45&&t<d-.6)view=['back',b.flip];break;
+    case'temblar':g.rot=Math.sin(t*55)*2.6*env;g.sq=Math.sin(t*47)*.02*env;g.rL=g.rR=-6*env;break;
+    case'aplaudir':{const ph=Math.abs(Math.sin(t*TAU*3));g.rL=g.rR=(6+ph*18)*env;g.y=ph*3*u*env;break}
+    case'abrazar':g.rL=g.rR=-14*env;g.sq=.06*env;g.rot=Math.sin(t*TAU*.6)*6*env;g.y=Math.abs(Math.sin(t*TAU*.6))*2*u*env;break;
+    case'rebotar':{const ph=Math.abs(Math.sin(t*TAU*1.8));g.y=ph*20*u*env;g.sq=(1-ph)**4*.12*env;g.rL=g.rR=ph*12*env;break}
+    case'desmayarse':{const p=t/d,f=p<.25?p/.25:p<.72?1:1-(p-.72)/.28,e=f*f*(3-2*f);g.rot=e*72*(b.flip?-1:1);g.y=p>.25&&p<.32?Math.sin((p-.25)/.07*Math.PI)*5*u:0;g.rL=g.rR=e*16;break}
+    case'estirarse':g.sq=-.13*env;g.rL=g.rR=26*env;g.y=2*u*env;g.rot=Math.sin(t*TAU*.5)*2*env;break;
+    case'asomarse':g.rot=(b.flip?-1:1)*14*env;g.y=Math.abs(Math.sin(t*TAU))*2*u*env;g.rR=8*env;break;
+    case'mecerse':g.rot=Math.sin(t*TAU*.7)*8*env;g.y=Math.abs(Math.sin(t*TAU*.7))*3*u*env;break;
   }
   return view}
+/* ---------- caras de Nubi (su lenguaje) ---------- */
+const FACES={feliz:{e:'happy',m:'smile',bl:1},risa:{e:'squint',m:'laugh',bl:1},sorpresa:{e:'big',m:'o',br:'up'},
+  enamorado:{e:'heart',m:'cat',bl:1,fx:['💜','💕']},timido:{e:'down',m:'tiny',bl:2},triste:{e:'shiny',m:'frown',br:'sad',tear:1},
+  confundido:{e:'odd',m:'wavy',br:'odd',fx:['❓']},travieso:{e:'wink',m:'tongue',bl:1},dormido:{e:'closed',m:'osm',fx:['💤']},
+  asustado:{e:'scared',m:'wavy',br:'up',fx:['💦']},emocionado:{e:'star',m:'open',bl:1,fx:['✨','⭐']},pensativo:{e:'up',m:'flat',fx:['💭']}};
+const NF={L:[123.5,102.5,16.5,16.5],R:[195,104,15.5,17],M:[162.5,116],BL:[118,72],BR:[195,74]};
+const FACE_ACT={feliz:'rebotar',risa:'reir',sorpresa:'estirarse',enamorado:'abrazar',timido:'esconderse',triste:'mecerse',confundido:'pensar',travieso:'asomarse',dormido:'mecerse',asustado:'temblar',emocionado:'aplaudir',pensativo:'pensar'};
+function guessFace(t){const n=norm(t);
+  if(/j[aei]j|je je|ji ji/.test(n))return'risa';if(/aw|muac/.test(n))return'enamorado';if(/snif/.test(n))return'triste';
+  if(/yupi|wi+i|tada/.test(n))return'emocionado';if(/ups|uy/.test(n))return'timido';if(/brr|^¡?ay/.test(n))return'asustado';
+  if(/m{2,}|hm|eh\?/.test(n))return'confundido';if(/uuf|zz/.test(n))return'dormido';if(/o{2,}h|u{2,}h|a{2,}h/.test(n))return'sorpresa';
+  if(/nam/.test(n))return'feliz';return'feliz'}
+function setFace(b,k,ms){if(!FACES[k])return;b.face={k,t0:performance.now(),until:performance.now()+ms};const F=FACES[k];
+  if(F.fx&&!reduce)for(let i=0;i<(F.fx.length>1?3:2);i++)setTimeout(()=>fxPop(b,F.fx[i%F.fx.length]),i*450)}
+function fxPop(b,e){const d=document.createElement('span');d.className='fx';d.textContent=e;
+  d.style.setProperty('--x',(Math.random()*50-10)+'px');d.style.setProperty('--dx',(Math.random()*30-15)+'px');
+  d.style.bottom=b.cv.offsetHeight*.78+'px';b.el.append(d);setTimeout(()=>d.remove(),2000)}
+/* la carita blanca de Nubi como máscara (para borrar sus ojos sin salirse del borde morado) */
+function plateOf(b){if(b.plate!==undefined)return b.plate;const im=b.I.nm;if(!im.complete||!im.naturalWidth)return null;
+  const[w,h]=b.sz.front;try{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    const D=x.getImageData(0,0,w,h),d=D.data,o=x.createImageData(w,h);
+    for(let y=55;y<190;y++){let a=-1,z=-1;for(let i=80;i<240;i++){const k=(y*w+i)*4;if(d[k+3]>200&&Math.min(d[k],d[k+1],d[k+2])>200){if(a<0)a=i;z=i}}
+      for(let i=a;a>=0&&i<=z;i++)o.data[(y*w+i)*4+3]=255}
+    const avg=(cx,cy,r0,r1)=>{let R=0,G=0,B=0,n=0;for(let y=Math.floor(cy-r1);y<=cy+r1;y++)for(let i=Math.floor(cx-r1);i<=cx+r1;i++){const q=Math.hypot(i-cx,y-cy);if(q<r0||q>r1)continue;const k=(y*w+i)*4;
+        if(d[k+3]>200&&Math.min(d[k],d[k+1],d[k+2])>200){R+=d[k];G+=d[k+1];B+=d[k+2];n++}}return n?`rgb(${R/n|0},${G/n|0},${B/n|0})`:'#f8f0ee'};
+    b.pc={L:avg(NF.L[0],NF.L[1],24,30),R:avg(NF.R[0],NF.R[1],24,30),M:avg(NF.M[0],NF.M[1],0,18),BL:avg(NF.BL[0],NF.BL[1],0,24),BR:avg(NF.BR[0],NF.BR[1],0,24)};
+    x.clearRect(0,0,w,h);x.putImageData(o,0,0);b.plate=c;b.fl=document.createElement('canvas');b.fl.width=w;b.fl.height=h}catch(e){b.plate=null}
+  return b.plate}
+function drawFace(b,now){const F=b.face&&now<b.face.until&&FACES[b.face.k];if(!F||b.view!=='front')return;
+  const pl=plateOf(b);if(!pl)return;const c=b.ctx,[w,h]=b.sz.front,talk=b.state==='talk',k=Math.min(1,(now-b.face.t0)/160,(b.face.until-now)/160);
+  /* 1) borrar ojos, cejas y boca originales con el color de la carita */
+  const L=b.fl.getContext('2d');L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,w,h);L.globalCompositeOperation='source-over';
+  L.filter='blur(3px)';
+  const er=(x,y,rx,ry,col)=>{L.fillStyle=col;L.beginPath();L.ellipse(x,y,rx,ry,0,0,7);L.fill()};
+  if(F.e!=='wink')er(NF.L[0],NF.L[1]+1,NF.L[2]+8,NF.L[3]+8,b.pc.L);er(NF.R[0],NF.R[1]+1,NF.R[2]+8,NF.R[3]+8,b.pc.R);
+  if(F.br){er(NF.BL[0],NF.BL[1],22,10,b.pc.BL);er(NF.BR[0],NF.BR[1],20,11,b.pc.BR)}
+  if(!talk&&F.m)er(NF.M[0],NF.M[1]-1,18,9,b.pc.M);
+  L.filter='none';L.globalCompositeOperation='destination-in';L.drawImage(pl,0,0);L.globalCompositeOperation='source-over';
+  c.save();c.globalAlpha=k;c.drawImage(b.fl,0,0,w,h);
+  /* 2) dibujar la expresión */
+  const ink='#2b0b4f',ln=(wd)=>{c.strokeStyle=ink;c.lineWidth=wd;c.lineCap=c.lineJoin='round'};
+  const blink=(now%4200)<130&&['big','shiny','odd','up','scared','down'].includes(F.e);
+  const eye=(E,type,side)=>{const[x,y,rx,ry]=E;c.beginPath();
+    switch(blink?'closed':type){
+      case'happy':ln(5);c.moveTo(x-12,y+5);c.quadraticCurveTo(x,y-13,x+12,y+5);c.stroke();break;
+      case'closed':ln(4.5);c.moveTo(x-12,y+1);c.quadraticCurveTo(x,y+9,x+12,y+1);c.stroke();break;
+      case'squint':ln(5);c.moveTo(x+side*10,y-9);c.lineTo(x-side*9,y);c.lineTo(x+side*10,y+9);c.stroke();break;
+      case'heart':{c.fillStyle='#ff4f9a';const sz=17;c.moveTo(x,y+sz*.75);c.bezierCurveTo(x-sz*1.3,y-sz*.1,x-sz*.55,y-sz*1.05,x,y-sz*.35);c.bezierCurveTo(x+sz*.55,y-sz*1.05,x+sz*1.3,y-sz*.1,x,y+sz*.75);c.fill();
+        c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.ellipse(x-6,y-6,3,2.2,-.6,0,7);c.fill();break}
+      case'star':{c.fillStyle='#1fd6d0';c.strokeStyle=ink;c.lineWidth=2.5;const rot=now/700;for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,r=i%2?7.5:17;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.closePath();c.fill();c.stroke();break}
+      case'scared':ln(3);c.ellipse(x,y,rx,ry,0,0,7);c.stroke();c.fillStyle=ink;c.beginPath();c.arc(x+Math.sin(now/40)*1.2,y,4.5,0,7);c.fill();break;
+      case'down':{c.fillStyle=ink;c.ellipse(x,y+3,rx*.9,ry*.85,0,0,Math.PI);c.fill();ln(4);c.beginPath();c.moveTo(x-rx,y+3);c.lineTo(x+rx,y+3);c.stroke();
+        c.fillStyle='#7ff3ee';c.beginPath();c.arc(x+3,y+9,2.6,0,7);c.fill();break}
+      default:{const s2=type==='odd'&&side>0?.62:type==='big'?1.12:1,ox=type==='up'?4:0,oy=type==='up'?-5:0;
+        c.fillStyle=ink;c.ellipse(x,y,rx*s2,ry*s2,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+ox+5*s2,y+oy-6*s2,(type==='shiny'?5.5:4)*s2,0,7);c.fill();
+        c.fillStyle='#7ff3ee';c.beginPath();c.arc(x+ox-5*s2,y+oy+5*s2,(type==='shiny'?3.4:2.2)*s2,0,7);c.fill();
+        if(type==='shiny'){c.fillStyle='#fff';c.beginPath();c.arc(x+ox-2,y+oy+1,2,0,7);c.fill()}}}};
+  if(F.e==='wink'){eye(NF.R,'happy',1)}else{eye(NF.L,F.e,-1);eye(NF.R,F.e,1)}
+  if(F.br){ln(4.5);const B=(x,y,a,lift)=>{c.beginPath();c.moveTo(x-11,y+a-lift);c.quadraticCurveTo(x,y-a-6-lift,x+11,y-a-lift);c.stroke()};
+    if(F.br==='up'){B(NF.BL[0],NF.BL[1],0,6);B(NF.BR[0],NF.BR[1],0,6)}
+    else if(F.br==='sad'){ln(4.5);c.beginPath();c.moveTo(NF.BL[0]-11,NF.BL[1]+2);c.lineTo(NF.BL[0]+10,NF.BL[1]-5);c.moveTo(NF.BR[0]+11,NF.BR[1]+2);c.lineTo(NF.BR[0]-10,NF.BR[1]-5);c.stroke()}
+    else{B(NF.BL[0],NF.BL[1],0,7);ln(4.5);c.beginPath();c.moveTo(NF.BR[0]-11,NF.BR[1]-2);c.lineTo(NF.BR[0]+11,NF.BR[1]+1);c.stroke()}}
+  if(F.bl){c.fillStyle=F.bl>1?'rgba(255,110,165,.55)':'rgba(255,120,170,.38)';for(const[x,y]of[[104,124],[214,126]]){c.beginPath();c.ellipse(x,y,12,6.5,0,0,7);c.fill()}}
+  if(F.tear){const p=((now-b.face.t0)%1600)/1600;c.fillStyle='rgba(31,214,208,'+(1-p*.6)+')';const x=NF.L[0]+8,y=NF.L[1]+16+p*22;
+    c.beginPath();c.moveTo(x,y-7);c.quadraticCurveTo(x+6,y+2,x,y+5);c.quadraticCurveTo(x-6,y+2,x,y-7);c.fill()}
+  if(!talk&&F.m){const[x,y]=NF.M;ln(3.4);c.beginPath();
+    switch(F.m){
+      case'smile':c.moveTo(x-11,y-3);c.quadraticCurveTo(x,y+9,x+11,y-3);c.stroke();break;
+      case'tiny':c.moveTo(x-5,y);c.quadraticCurveTo(x,y+4,x+5,y);c.stroke();break;
+      case'frown':c.moveTo(x-9,y+4);c.quadraticCurveTo(x,y-5,x+9,y+4);c.stroke();break;
+      case'flat':c.moveTo(x-4,y+1);c.lineTo(x+8,y-1);c.stroke();break;
+      case'cat':c.moveTo(x-9,y-1);c.quadraticCurveTo(x-4.5,y+5,x,y);c.quadraticCurveTo(x+4.5,y+5,x+9,y-1);c.stroke();break;
+      case'wavy':c.moveTo(x-11,y+1);for(let i=1;i<=4;i++)c.quadraticCurveTo(x-11+i*5.5-2.75,y+(i%2?-4:5),x-11+i*5.5,y+1);c.stroke();break;
+      case'o':c.fillStyle=ink;c.ellipse(x,y+1,5.5,7,0,0,7);c.fill();break;
+      case'osm':c.fillStyle=ink;c.ellipse(x,y+1,3,3.6+Math.sin(now/600)*.8,0,0,7);c.fill();break;
+      case'open':case'laugh':{const big=F.m==='laugh'?1.25:1;c.fillStyle=ink;c.moveTo(x-12*big,y-3);c.quadraticCurveTo(x,y+15*big,x+12*big,y-3);c.closePath();c.fill();
+        c.fillStyle='#ff6f8e';c.beginPath();c.ellipse(x,y+5*big,6*big,3.2*big,0,0,7);c.fill();break}
+      case'tongue':c.moveTo(x-11,y-2);c.quadraticCurveTo(x,y+6,x+11,y-2);c.stroke();c.fillStyle='#ff6f8e';c.beginPath();c.moveTo(x-1,y+2);c.quadraticCurveTo(x+4,y+14,x+9,y+1);c.closePath();c.fill();break;
+    }}
+  c.restore()}
 let last=performance.now();
 function tick(now){
   const dt=Math.min(.04,(now-last)/1000);last=now;
@@ -409,6 +504,11 @@ function tick(now){
     let dv='front',df=false;
     if(walking&&spd>10&&b.state!=='talk')[dv,df]=Math.abs(b.vx)>Math.abs(pv)?viewFor(b.vx,b.vy):viewFor(pv,0);
     else if(b.state==='idle'&&talker&&talker!==b){const dx=talker.x-b.x;[dv,df]=Math.abs(dx)<40?['front',false]:['q',dx<0]}
+    if(b.face&&now<b.face.until&&!(walking&&spd>10)&&b.state!=='drag'&&!b.act){dv='front'}
+    /* Nubi está lleno de caritas: cuando está quieto, de vez en cuando hace una */
+    if(b.mute&&!reduce&&b.state==='idle'&&!walking&&now>(b.nextFace||0)){b.nextFace=now+7000+Math.random()*9000;
+      if(b.nextFace0){const k=talker&&talker!==b?['sorpresa','feliz','enamorado','confundido','pensativo'][Math.floor(Math.random()*5)]:['feliz','timido','pensativo','emocionado','travieso','dormido','enamorado'][Math.floor(Math.random()*7)];
+        setFace(b,k,2200+Math.random()*1400);if(Math.random()<.45&&!b.act){const a=FACE_ACT[k];if(a&&a!=='desmayarse')b.act={k:a,t0:now,keep:1}}}b.nextFace0=1}
     if(dv!==b.cand.v||df!==b.cand.f)b.cand={v:dv,f:df,t:now};
     if(now-b.cand.t>(walking?140:90))b.want={v:b.cand.v,f:b.cand.f};
     /* --- giro animado: se estrecha, cambia de lado y se abre --- */
@@ -419,11 +519,11 @@ function tick(now){
     const gv=reduce?null:gesture(b,now,s0);
     if(gv){b.view=gv[0];b.flip=gv[1];b.sx=gv[1]?-1:1;b.want={v:gv[0],f:gv[1]};b.cand={v:gv[0],f:gv[1],t:now}}
     /* --- sprite --- */
-    const talkF=b.state==='talk'&&b.view==='front'&&!b.flip,img=talkF?b.I.nm:b.I[b.view];
+    const talkF=b.state==='talk'&&b.view==='front'&&!b.flip,faceOn=b.face&&now<b.face.until&&b.view==='front',img=talkF||(faceOn&&b.state!=='talk'&&FACES[b.face.k].m)?b.I.nm:b.I[b.view];
     if(talkF)lipSync(b,now,dt);
     const [w,h]=b.sz[b.view],dpr=Math.min(2,devicePixelRatio||1),key=b.view+s0+dpr;
     if(b.sizeKey!==key){b.sizeKey=key;b.cv.style.width=w*s0+'px';b.cv.style.height=h*s0+'px';b.cv.width=Math.round(w*s0*dpr);b.cv.height=Math.round(h*s0*dpr)}
-    drawRig(b,img,w,h);
+    drawRig(b,img,w,h);if(faceOn)drawFace(b,now);
     /* --- paso, balanceo, respiración, elevación al arrastrar --- */
     const stride=34*s0/.5*dep;b.phase+=spd*dt/stride*Math.PI*(walking?1:0);b.breath+=dt*2.1;
     const s2=Math.sin(b.phase)**2;let bob=0,rot=0,qx=1,qy=1;
@@ -471,6 +571,7 @@ stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercance
 
 /* ---------- burbujas, registro ---------- */
 function bubble(b,t){if(t==null){b.bub.classList.remove('on');return}
+  if(t==='…')b.bub.classList.remove('pict');
   if(t==='…'){b.bub.innerHTML='<span class="dots"><span></span><span></span><span></span></span>'}else b.bub.textContent=t;
   b.bub.classList.add('on');clearTimeout(b.bt)}
 function bubbleLater(b,ms){clearTimeout(b.bt);b.bt=setTimeout(()=>bubble(b,null),ms)}
@@ -486,7 +587,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 async function ask(b,onText,grp){
   const hist=transcript.slice(-12).map(l=>`${l.who}: ${l.t}`).join('\n');
   const prompt=`${b.persona}
-Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tranquilo); viven juntos en una pantalla y el usuario les habla por voz.
+Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tierno, nunca habla: solo hace sonidos); viven juntos en una pantalla y el usuario les habla por voz.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
 Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
 
@@ -494,14 +595,14 @@ Conversación reciente:
 ${hist}
 
 Responde ahora solo como ${b.name}.`;
-  if(SRV.chat){try{const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:b.id,history:transcript.slice(-12),group:!!grp})});
-      const j=await r.json().catch(()=>({}));if(r.ok&&j.text)return{text:j.text,act:j.action};
+  if(SRV.chat){try{const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:b.id,history:transcript.slice(-12),group:!!grp,remate:grp==='remate'})});
+      const j=await r.json().catch(()=>({}));if(r.ok&&j.text)return{text:j.text,act:j.action,face:j.face,emo:j.emojis};
       if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}}
   if(ai){try{const r=await ai(prompt,{modelTier:'quick',cache:false,onText:({text})=>{if(text&&text!=='Thinking...')onText(text)}});
       const t=(r.text||'').trim();if(t)return{text:t}}
     catch(e){if(e&&e.code==='not_granted')ai=null;
       if(e&&e.code==='rate_limited')status.textContent='Demasiadas preguntas seguidas; espera un momento.'}}
-  const c=b.canned;return{text:c[Math.floor(Math.random()*c.length)]};
+  const c=b.canned,i=Math.floor(Math.random()*c.length);return{text:c[i],emo:b.cannedEmo?b.cannedEmo[i%b.cannedEmo.length]:''};
 }
 let curBot=null,primed=false;
 function heard(b){if(b&&b.sp&&!b.sp.on){b.sp.on=true;b.sp.t0=performance.now()}if(b&&b.sp)b.sp.heard=true}
@@ -590,7 +691,9 @@ function nativeSpeak(b,t,cfg){return new Promise(res=>{
 
 function buildVoiceUI(){}
 
-async function say(b,r,act,grp){
+async function say(b,r,act,grp,face,emo){
+  let fk=null;
+  if(b.mute){fk=FACES[face]?face:guessFace(r);if(!(act&&act in ACTS)||act==='quieto')act=FACE_ACT[fk]||'rebotar'}
   act=act&&act in ACTS?act:guessAct(r);
   if(grp&&!reduce){const[lo,hi]=slot(b),dx=(Math.random()<.5?-1:1)*(25+Math.random()*30);   /* un pasito mientras reacciona */
     b.tx=clamp(act==='acercarse'?W/2:b.x+dx,Math.min(lo,hi),Math.max(lo,hi));b.ty=floorY();b.tgo=Math.abs(b.tx-b.x)>8;if(act==='acercarse')act=null}
@@ -598,7 +701,11 @@ async function say(b,r,act,grp){
     while(b.state==='walk'&&performance.now()-t0<2600)await new Promise(z=>setTimeout(z,60))}
   b.pend=act&&ACTS[act]?act:null;b.act=null;
   b.state='talk';chipState(b,'hablando');status.textContent=`${b.name} está hablando`;bubble(b,null);
+  if(fk)setFace(b,fk,9000);
+  if(b.mute&&emo){b.bub.classList.add('pict');bubble(b,emo)}
   await speak(b,r);
+  if(fk){b.face.until=performance.now()+1800}
+  if(b.mute&&emo){bubbleLater(b,2600);setTimeout(()=>b.bub.classList.remove('pict'),2900)}
   b.tgo=false;b.state='idle';b.until=performance.now()+2500+Math.random()*2000;chipState(b,'');
 }
 
@@ -675,7 +782,7 @@ async function runLesson(text,first,ctx){
     for(let t=0;t<40&&p.b.state==='walk';t++)await new Promise(z=>setTimeout(z,80));   /* llega a su sitio antes de hablar */
     let drawn=false;const draw=()=>{if(!drawn){drawn=true;boardStep(p)}};
     const w=setInterval(()=>{if(p.b.sp&&p.b.sp.on){clearInterval(w);draw()}},40),w2=setTimeout(draw,2500);
-    await say(p.b,p.dice,p.gesto);clearInterval(w);clearTimeout(w2);draw();
+    await say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,'');clearInterval(w);clearTimeout(w2);draw();
     await new Promise(z=>setTimeout(z,220));
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
@@ -711,14 +818,14 @@ async function handle(text){
   /* preguntas para aprender: los tres explican con la pizarra */
   if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){busy=false;return}
     if(LCTX===c){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null}}
-  if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]||BOTS[1])){busy=false;return}}
+  if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]&&!named[0].mute?named[0]:BOTS[1])){busy=false;return}}
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
   const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
   if(together){
     for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
     const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));
     rs.forEach((r,k)=>log(targets[k].name,r.text));
-    await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true))));
+    await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo))));
     status.textContent='';busy=false;return}
   let next=null;
   for(let k=0;k<targets.length;k++){const b=targets[k];
@@ -727,7 +834,10 @@ async function handle(text){
     const r=next?await next:await ask(b,()=>{});
     log(b.name,r.text);
     next=k+1<targets.length?ask(targets[k+1],()=>{}):null;
-    await say(b,r.text,r.act);
+    /* Nubi, el tierno del grupo, casi siempre remata lo que dijeron los otros */
+    const nubi=BOTS.find(x=>x.mute),rem=!next&&nubi&&!targets.includes(nubi)&&SRV.chat&&Math.random()<.7?ask(nubi,()=>{},'remate'):null;
+    await say(b,r.text,r.act,false,r.face,r.emo);
+    if(rem){const x=await rem;nubi.state='think';await new Promise(z=>setTimeout(z,250));log(nubi.name,x.text);await say(nubi,x.text,x.act,false,x.face,x.emo)}
   }
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
 }
