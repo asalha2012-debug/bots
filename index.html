@@ -100,9 +100,10 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 #status.warn{display:block}
 @media (max-width:600px){header{justify-content:flex-start;padding-left:16px}.hint{width:calc(100% - 32px);text-align:left;left:16px;transform:none}}
 @media (orientation:portrait) and (max-width:600px){
-  #ctl{top:auto;bottom:max(20px,env(safe-area-inset-bottom));flex-direction:row}
-  #mic{width:68px;height:68px}#mic svg{width:30px;height:30px}
-  #status{top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 80px)}
+  #ctl{display:contents}
+  #fs{position:absolute;top:var(--top);right:max(14px,env(safe-area-inset-right));z-index:1600}
+  #mic{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1600;width:68px;height:68px}#mic svg{width:30px;height:30px}
+  #status{top:auto;right:auto;left:50%;transform:translateX(-50%);text-align:center;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 80px)}
 }
 @media (orientation:landscape) and (max-height:620px){
   :root{--logo:clamp(30px,9vh,44px);--top:max(10px,env(safe-area-inset-top))}
