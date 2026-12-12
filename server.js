@@ -193,12 +193,12 @@ El guion:
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
   · icono: un emoji con «cantidad» (1 a 10) y una «etiqueta» corta opcional.
-  · texto: algo corto y grande en «texto» (máximo 16 caracteres), como «2 % mensual», «$1.400.000» o «x + 5 = 12».
+  · texto: algo corto y grande en «texto» (máximo 22 caracteres), como «2 % mensual», «$1.400.000» o «x + 5 = 12».
   · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional (por ejemplo «+10 %» o «cada mes»).
   · barras: comparar cantidades o mostrar cómo crecen en el tiempo; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
   · torta: partes de un todo (por ejemplo un presupuesto); «datos» con 2 a 4 partes.
   · fraccion: un círculo partido; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
-- Los elementos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y 3 elementos por fila; menos elementos se ven más grandes y claros).
+- La pizarra muestra UNA idea a la vez: el dibujo de cada paso reemplaza por completo al anterior. Por eso cada paso debe entenderse solo, sin depender de lo dibujado antes (si hace falta, repite el dato clave). Usa de 1 a 3 elementos por paso; uno solo, grande y claro, suele ser lo mejor. Pon «limpiar» y «nueva_fila» siempre en false.
 - «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
 - «titulo»: el tema en 2 a 4 palabras.
 
@@ -207,7 +207,7 @@ Comprobar que entendió:
 - En «esperado» escribe la respuesta correcta y el razonamiento en una frase (la persona no la ve).
 - Cuando se te dé la respuesta de la persona a una pregunta anterior:
   · Si es correcta o demuestra que entendió: «entendio» = true; 1 o 2 pasos que la feliciten y refuercen la idea (gesto «celebrar»); «pregunta» vacía.
-  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, más paso a paso, sin repetir lo anterior), con 3 a 5 pasos; el primero con «limpiar» = true; y termina con una pregunta NUEVA y distinta.
+  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, más paso a paso, sin repetir lo anterior), con 3 a 5 pasos; y termina con una pregunta NUEVA y distinta.
   · Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
 - En una explicación nueva: «entendio» = false y «cambio_de_tema» = false.`;
 
@@ -222,7 +222,7 @@ function cleanStep(p) {
       if (!DRAW_TYPES.includes(d.tipo)) return null;
       const o = { tipo: d.tipo, etiqueta: str(d.etiqueta, 18) };
       if (d.tipo === 'icono') { o.emoji = str(d.emoji, 8) || '⭐'; o.cantidad = clampN(d.cantidad, 1, 10, 1); }
-      if (d.tipo === 'texto') { o.texto = str(d.texto, 16); if (!o.texto) return null; }
+      if (d.tipo === 'texto') { o.texto = str(d.texto, 22); if (!o.texto) return null; }
       if (d.tipo === 'fraccion') { o.denominador = clampN(d.denominador, 2, 8, 4); o.numerador = clampN(d.numerador, 0, o.denominador, 1); o.emoji = str(d.emoji, 8) || '🍕'; }
       if (d.tipo === 'barras' || d.tipo === 'torta') {
         o.datos = (Array.isArray(d.datos) ? d.datos : []).slice(0, d.tipo === 'torta' ? 4 : 5)
