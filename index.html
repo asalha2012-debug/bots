@@ -57,6 +57,37 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 .dots span{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--pur);animation:dot 1s infinite}
 .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{transform:translateY(-5px);opacity:.4}}
+/* ---------- pizarra ---------- */
+#board{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity .5s}
+#board.on{opacity:1}
+#board .bt{font:600 clamp(15px,2.2vw,22px)/1.1 Fredoka,sans-serif;color:#fff;background:var(--pur);border-radius:30px;padding:6px 16px;margin:0 0 8px;transform:scale(.6);opacity:0;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .3s;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#board .bt.on{transform:none;opacity:1}
+#board .bw{flex:1;width:100%;min-height:0;position:relative}
+#board .bi{position:absolute;left:50%;top:50%;width:max-content;transform-origin:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.brow{display:flex;align-items:center;justify-content:center;gap:22px;transition:opacity .4s}
+.brow.out{opacity:0}
+.el{display:flex;flex-direction:column;align-items:center;gap:6px;animation:elIn .55s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes elIn{from{transform:scale(.3) translateY(20px);opacity:0}}
+.el .lbl{font:600 16px/1.1 Fredoka,sans-serif;color:var(--pur);text-align:center;max-width:180px}
+.ico .ems{display:grid;gap:4px;font-size:44px;line-height:1;justify-items:center}
+.ico .ems span{animation:pop .4s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.ico .cnt{position:relative;font:600 22px/1 Fredoka,sans-serif;color:#2a1450;background:var(--cy);border-radius:20px;padding:3px 12px;animation:pop .4s cubic-bezier(.3,1.7,.5,1) both}
+.txt{display:block;font:600 52px/1 Fredoka,sans-serif;color:var(--pur);background:#f4effc;border:3px solid #e6def4;border-radius:22px;padding:10px 22px;white-space:nowrap}
+.txt b{color:#13b8b2}
+.arr svg{width:92px;height:46px;overflow:visible}
+.arr path{fill:none;stroke:var(--cy);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:140;stroke-dashoffset:140;animation:draw .7s .15s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.arr .lbl{font-size:15px;color:#13b8b2}
+.chart svg{overflow:visible}
+.chart .bar{transform-box:fill-box;transform-origin:bottom;animation:grow .7s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.chart text{font:600 15px Fredoka,sans-serif;fill:var(--pur);text-anchor:middle}
+.chart .v{animation:pop .4s both}
+.pie .sl{transform-box:view-box;transform-origin:60px 60px;animation:pop .45s cubic-bezier(.3,1.5,.5,1) both}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;max-width:220px;font:600 14px Fredoka,sans-serif;color:var(--pur)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px}
+.frac .big{font:600 30px/1 Fredoka,sans-serif;color:var(--pur)}
 #ctl{position:absolute;top:var(--top);right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;gap:10px;z-index:1600}
 #mic{position:relative;width:60px;height:60px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 8px 22px rgba(42,20,80,.22)}
 #mic svg{width:26px;height:26px}
@@ -95,6 +126,7 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 </header>
 <main id="stage">
   <p class="hint" id="hint">Pulsa el micrófono y llama a quien quieras por su nombre: Chispa, Lumo o Nubi (o «todos»).</p>
+  <section id="board" aria-live="polite"><h2 class="bt"></h2><div class="bw"><div class="bi"></div></div></section>
   <div id="ctl">
     <button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="mic" aria-label="Hablar por voz" title="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -161,6 +193,7 @@ function select(i){sel=i;BOTS.forEach((b,j)=>b.el.classList.toggle('sel',j===i))
 function setGroup(on){group=on}
 
 /* ---------- mundo ---------- */
+let ZONE=null;   /* durante una clase, los bots se quedan a un lado de la pizarra */
 const PORTRAIT=matchMedia('(orientation: portrait) and (max-width: 600px)'),LAND=matchMedia('(orientation: landscape) and (max-height: 620px)');
 const floorY=()=>H-(PORTRAIT.matches?118:Math.max(34,H*.07)),floorTop=floorY,floorBot=floorY;
 function depth(){return 1}
@@ -169,7 +202,7 @@ function scaleBase(){const tot=BOTS.reduce((t,b)=>t+b.sz.front[0],0)*.84;return 
 const halfW=b=>b.sz.front[0]*scaleBase()*.42;
 const gapOf=(a,c)=>halfW(a)+halfW(c)+12;
 /* tramo libre para b sin cruzarse con sus vecinos (salvo con quien intercambia lugar) */
-function slot(b){let lo=halfW(b)+6,hi=W-halfW(b)-6;
+function slot(b){let lo=Math.max(halfW(b)+6,ZONE?ZONE.lo+halfW(b):0),hi=Math.min(W-halfW(b)-6,ZONE?ZONE.hi-halfW(b):W);
   for(const o of BOTS){if(o===b||b.swap===o)continue;
     const ol=o.state==='walk'?Math.min(o.x,o.tx):o.x,oh=o.state==='walk'?Math.max(o.x,o.tx):o.x;
     if(o.x<b.x||(o.x===b.x&&BOTS.indexOf(o)<BOTS.indexOf(b)))lo=Math.max(lo,oh+gapOf(b,o));else hi=Math.min(hi,ol-gapOf(b,o))}
@@ -199,7 +232,7 @@ function rndTarget(b,front){const [x,y]=pickSpot(b,front);b.tx=x;b.ty=y}
 function resize(){const r=stage.getBoundingClientRect();const first=!W,pw=W;W=r.width;H=r.height;
   BOTS.forEach((b,i)=>{if(!first&&pw){b.x*=W/pw;b.tx*=W/pw}
     if(first){b.x=W*(.25+.25*i);b.y=floorTop()+(floorBot()-floorTop())*(.35+.25*(i%2))}
-    b.x=Math.max(30,Math.min(W-30,b.x));b.y=Math.max(floorTop(),Math.min(floorBot(),b.y))})}
+    b.x=Math.max(30,Math.min(W-30,b.x));b.y=Math.max(floorTop(),Math.min(floorBot(),b.y))});try{layoutBoard()}catch(e){}}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 
 function viewFor(dx,dy){const ax=Math.abs(dx),ay=Math.abs(dy);
@@ -288,7 +321,7 @@ function lipSync(b,now,dt){
 }
 
 /* ---------- gestos que acompañan lo que dicen ---------- */
-const ACTS={reir:2.2,saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
+const ACTS={senalar:4,reir:2.2,saludar:2.2,saltar:1.7,bailar:3.2,asentir:1.4,negar:1.4,pensar:2.6,girar:1.5,celebrar:2,acercarse:0,quieto:0};
 function guessAct(t){const n=norm(t);
   if(/\b(ja(ja)+|je(je)+|ji(ji)+|jaj\w*)\b/.test(n))return'reir';
   if(/\b(hola|bienvenid|chao|adios|hasta luego|saludos?|nos vemos)\b/.test(n))return'saludar';
@@ -316,6 +349,7 @@ function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let 
     case'asentir':{const ph=Math.abs(Math.sin(t*TAU*1.7));g.y=-ph*4*u*env;g.sq=ph*.05*env;break}
     case'reir':{const ph=Math.abs(Math.sin(t*TAU*3.2));g.y=ph*6*u*env;g.rot=Math.sin(t*TAU*5)*3*env;g.sq=(1-ph)*.04*env;g.rL=g.rR=6*env;break}
     case'negar':g.rot=Math.sin(t*TAU*2.2)*6*env;break;
+    case'senalar':g.rR=(16+Math.sin(t*3)*3)*env;g.rot=(boardSide()?-4:-1.5)*env;break;
     case'pensar':g.rot=-6*env;g.rR=10*env;g.y=Math.sin(t*2)*2*u*env;break;
     case'girar':view=SPIN[Math.min(SPIN.length-1,Math.floor(t/d*SPIN.length))];break;
   }
@@ -327,12 +361,12 @@ function tick(now){
   separate(dt);
   for(const b of BOTS)if(b.swap&&b.state!=='walk'&&b.swap.state!=='walk'){b.swap.swap=null;b.swap=null}
   for(const b of BOTS){
-    const dep=depth(b.y),max=b.speed*dep;
+    const dep=depth(b.y),max=b.speed*dep*(b.rush?2.4:1);
     /* --- movimiento con aceleración y frenado suaves --- */
     if(b.state==='walk'||(b.state==='talk'&&b.tgo)){
       const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy);
       b.stuck=Math.hypot(b.vx,b.vy)<6&&d>=3?(b.stuck||0)+dt:0;
-      if((d<3&&Math.hypot(b.vx,b.vy)<10)||b.stuck>.8){b.stuck=0;if(b.state==='talk'){b.tgo=false;b.vx=b.vy=0}else{b.state='idle';b.until=now+1800+Math.random()*3500}}
+      if((d<3&&Math.hypot(b.vx,b.vy)<10)||b.stuck>.8){b.stuck=0;b.rush=false;if(b.state==='talk'){b.tgo=false;b.vx=b.vy=0}else{b.state='idle';b.until=now+1800+Math.random()*3500}}
       else{const k=Math.min(1,d/90),dvx=dx/d*max*k,dvy=dy/d*max*k*.8;
         b.vx+=(dvx-b.vx)*ease(2.6,dt);b.vy+=(dvy-b.vy)*ease(2.6,dt);
         if(b.state==='walk'&&!b.swap&&d>120&&Math.random()<dt*.15){const[lo,hi]=slot(b);b.tx=clamp(b.tx+(Math.random()-.5)*160,Math.min(lo,hi),Math.max(lo,hi));b.ty=clamp(b.ty+(Math.random()-.5)*80,floorTop(),floorBot())}}
@@ -504,12 +538,15 @@ function tapAudio(b){try{const a=b.aud,cs=a.captureStream||a.mozCaptureStream;if
     if(b.tap)try{b.tap.disconnect()}catch(e){}
     b.tap=actx.createMediaStreamSource(st);if(!b.audAn){b.audAn=actx.createAnalyser();b.audAn.fftSize=1024}
     b.tap.connect(b.audAn);return b.audAn}catch(e){return null}}
+const PRE=new Map();
+function preload(b,t){if(!SRV.tts)return;const k=b.id+'|'+t;if(PRE.has(k))return;PRE.set(k,'api/tts?bot='+b.id+'&text='+encodeURIComponent(t));
+  fetch(PRE.get(k)).then(r=>r.ok?r.blob():null).then(bl=>{if(bl&&PRE.has(k))PRE.set(k,URL.createObjectURL(bl))}).catch(()=>{})}
 function serverSpeak(b,t){return new Promise(res=>{
   ensureAud(b);const aud=b.aud;let ok=false,done=false;
   const fin=v=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);aud.onplaying=aud.onended=aud.onerror=null;if(b.sp)b.sp.an=null;res(v)};
   aud.onplaying=()=>{ok=true;if(b.sp){b.sp.an=tapAudio(b);heard(b)}};
   aud.onended=()=>fin(true);aud.onerror=()=>fin(ok);
-  aud.src='api/tts?bot='+b.id+'&text='+encodeURIComponent(t);
+  const pk=b.id+'|'+t;aud.src=PRE.get(pk)||'api/tts?bot='+b.id+'&text='+encodeURIComponent(t);PRE.delete(pk);
   aud.play().catch(()=>fin(false));
   const t1=setTimeout(()=>{if(!ok)fin(false)},9000),t2=setTimeout(()=>fin(true),40000)})}
 const stopAudio=()=>{for(const b of BOTS)try{if(b.aud)b.aud.pause()}catch(e){}};
@@ -542,15 +579,91 @@ async function say(b,r,act,grp){
   b.tgo=false;b.state='idle';b.until=performance.now()+2500+Math.random()*2000;chipState(b,'');
 }
 
+
+/* ---------- pizarra: los bots explican dibujando ---------- */
+const board=$('#board'),bt=board.querySelector('.bt'),bw=board.querySelector('.bw'),bi=board.querySelector('.bi');
+const boardSide=()=>W/H>1.45;   /* pantalla ancha (TV, celular horizontal): pizarra a la izquierda, bots a la derecha */
+const PAL=['#5a2a9b','#1fd6d0','#8d5ce0','#ff8fab','#ffc94d'];
+const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function layoutBoard(){if(!W)return;const hd=document.querySelector('header').getBoundingClientRect(),st=stage.getBoundingClientRect();
+  const top=Math.max(8,hd.bottom-st.top+6);let L,R,T=top,B;
+  if(boardSide()){L=16;R=W*.58-10;B=floorY()-6}
+  else{const bh=Math.max(...BOTS.map(b=>b.sz.front[1]))*scaleBase();L=12;R=W-12;B=floorY()-bh-14}
+  if(PORTRAIT.matches)T=Math.max(T,top);
+  Object.assign(board.style,{left:L+'px',top:T+'px',width:Math.max(60,R-L)+'px',height:Math.max(60,B-T)+'px'});fitBoard()}
+function fitBoard(){bi.style.transform='translate(-50%,-50%)';const w=bi.offsetWidth,h=bi.offsetHeight;if(!w||!h)return;
+  const k=Math.min(1.5,bw.clientWidth/w,bw.clientHeight/h);bi.style.transform=`translate(-50%,-50%) scale(${k})`}
+function row(){let r=bi.lastElementChild;if(!r){r=document.createElement('div');r.className='brow';bi.append(r)}return r}
+function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:'';
+  switch(d.tipo){
+    case'icono':{const n=d.cantidad||1,cols=n<=5?n:Math.ceil(n/2);
+      return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${escH(d.emoji)}</span>`).join('')}</div>${n>1?`<b class="cnt" style="animation-delay:${.3+n*.2}s">${n}</b>`:''}${lbl}</div>`}
+    case'texto':return`<div class="el txt">${escH(d.texto).replace(/([=+\-×x÷%$]|\d+)/g,'<b>$1</b>')}</div>`;
+    case'flecha':return`<div class="el arr">${d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:''}<svg viewBox="0 0 92 46"><path d="M6 23H82M66 9l16 14-16 14"/></svg></div>`;
+    case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=46,gap=18,Hh=130,Wd=D.length*(bw2+gap);
+      return`<div class="el chart"><svg width="${Wd}" height="${Hh+44}" viewBox="0 0 ${Wd} ${Hh+44}">${D.map((x,i)=>{const h=Math.max(4,x.valor/mx*Hh),X=i*(bw2+gap)+gap/2;
+        return`<rect class="bar" x="${X}" y="${Hh-h+20}" width="${bw2}" height="${h}" rx="10" fill="${PAL[i%PAL.length]}" style="animation-delay:${.2+i*.25}s"/><text class="v" x="${X+bw2/2}" y="${Hh-h+12}" style="animation-delay:${.5+i*.25}s">${escH(fmtN(x.valor))}</text><text x="${X+bw2/2}" y="${Hh+40}">${escH((x.emoji?x.emoji+' ':'')+x.etiqueta)}</text>`}).join('')}</svg>${lbl}</div>`}
+    case'torta':{const D=d.datos,tot=D.reduce((t,x)=>t+x.valor,0)||1;let a0=-Math.PI/2;
+      const sl=D.map((x,i)=>{const a1=a0+x.valor/tot*Math.PI*2,big=a1-a0>Math.PI?1:0,p=`M60 60L${60+52*Math.cos(a0)} ${60+52*Math.sin(a0)}A52 52 0 ${big} 1 ${60+52*Math.cos(a1)} ${60+52*Math.sin(a1)}Z`;a0=a1;
+        return D.length===1?`<circle class="sl" cx="60" cy="60" r="52" fill="${PAL[0]}"/>`:`<path class="sl" d="${p}" fill="${PAL[i%PAL.length]}" stroke="#fff" stroke-width="3" style="animation-delay:${.2+i*.3}s"/>`}).join('');
+      return`<div class="el pie"><svg width="130" height="130" viewBox="0 0 120 120">${sl}</svg><div class="legend">${D.map((x,i)=>`<span><i style="background:${PAL[i%PAL.length]}"></i>${escH((x.emoji?x.emoji+' ':'')+x.etiqueta)}</span>`).join('')}</div>${lbl}</div>`}
+    case'fraccion':{const n=d.denominador,k=d.numerador;let p='';
+      for(let i=0;i<n;i++){const a0=-Math.PI/2+i/n*Math.PI*2,a1=a0+Math.PI*2/n;
+        p+=`<path class="sl" d="M60 60L${60+52*Math.cos(a0)} ${60+52*Math.sin(a0)}A52 52 0 0 1 ${60+52*Math.cos(a1)} ${60+52*Math.sin(a1)}Z" fill="${i<k?'#1fd6d0':'#efe9fa'}" stroke="#5a2a9b" stroke-width="3" style="animation-delay:${.15+i*.12}s"/>`}
+      return`<div class="el pie frac"><svg width="130" height="130" viewBox="0 0 120 120">${p}</svg><div class="big">${escH(d.emoji)} ${k}/${n}</div>${lbl}</div>`}
+  }return''}
+const fmtN=v=>v>=1000?'$'+Math.round(v).toLocaleString('es-CO'):String(Math.round(v*100)/100);
+function boardStep(p){
+  if(p.limpiar){bi.querySelectorAll('.brow').forEach(r=>r.classList.add('out'));setTimeout(()=>{bi.querySelectorAll('.brow.out').forEach(r=>r.remove());addEls(p)},380);return}
+  addEls(p)}
+function addEls(p){if(p.nueva_fila&&bi.lastElementChild&&bi.lastElementChild.children.length){const r=document.createElement('div');r.className='brow';bi.append(r)}
+  const r=row();for(const d of p.dibujo){r.insertAdjacentHTML('beforeend',elHTML(d))}fitBoard()}
+let boardT=0;
+function boardShow(title){clearTimeout(boardT);bi.innerHTML='';bt.textContent=title?'📚 '+title:'';bt.classList.remove('on');
+  layoutBoard();board.classList.add('on');setTimeout(()=>bt.classList.add('on'),60)}
+function boardHide(ms){clearTimeout(boardT);boardT=setTimeout(()=>{board.classList.remove('on');ZONE=null;for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+800+Math.random()*2500},ms)}
+/* los bots se ponen a un lado de la pizarra, en el mismo orden en que estaban */
+function arrange(){clearTimeout(boardT);if(!boardSide()){ZONE=null;return}
+  ZONE={lo:W*.58,hi:W-6};const arr=BOTS.slice().sort((a,c)=>a.x-c.x),tot=arr.reduce((t,b)=>t+halfW(b)*2,0)+12*(arr.length-1);
+  let x=ZONE.lo+Math.max(0,(ZONE.hi-ZONE.lo-tot)/2);
+  for(const b of arr){x+=halfW(b);if(b.swap){b.swap.swap=null;b.swap=null}b.tx=x;b.ty=floorY();if(b.state==='idle'||b.state==='walk'){b.state='walk';b.rush=true}b.until=performance.now()+9e4;x+=halfW(b)+12}}
+const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|se (hace|calcula|suma|resta|multiplica|divide|ahorra)|ahorr\w*|invert\w*|invier\w*|sumo|resto|multiplico|divido)|por que|cuant[oa]s? (es|son)|ayudame a entender|no entiendo)\b|\d+\s*(\+|-|x|\*|\/|por|mas|menos|entre|dividido)\s*\d+/;
+async function runLesson(text,first){
+  for(const b of BOTS){if(b.state!=='drag'){bubble(b,'…')}}
+  arrange();
+  let L=null;
+  try{const r=await fetch('api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:first.id,history:transcript.slice(-8),text})});
+    if(r.ok)L=await r.json();else if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}
+  for(const b of BOTS)bubble(b,null);
+  if(!L||!L.pasos||!L.pasos.length){ZONE=null;return false}
+  boardShow(L.titulo);
+  const P=L.pasos.map(p=>({...p,b:BOTS.find(x=>x.id===p.bot)||first}));
+  if(P[0])preload(P[0].b,P[0].dice);
+  for(let k=0;k<P.length;k++){const p=P[k];
+    if(P[k+1])preload(P[k+1].b,P[k+1].dice);
+    log(p.b.name,p.dice);
+    for(let t=0;t<40&&p.b.state==='walk';t++)await new Promise(z=>setTimeout(z,80));   /* llega a su sitio antes de hablar */
+    let drawn=false;const draw=()=>{if(!drawn){drawn=true;boardStep(p)}};
+    const w=setInterval(()=>{if(p.b.sp&&p.b.sp.on){clearInterval(w);draw()}},40),w2=setTimeout(draw,2500);
+    await say(p.b,p.dice,p.gesto);clearInterval(w);clearTimeout(w2);draw();
+    await new Promise(z=>setTimeout(z,220));
+  }
+  for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
+  boardHide(22000);return true}
+layoutBoard();
+
 async function handle(text){
   text=text.trim();if(!text||busy)return;
   busy=true;$('#hint').style.opacity=0;
+  if(board.classList.contains('on'))boardHide(0);
   log('Tú',text);
   const n=norm(text);let targets;
   const named=BOTS.map(b=>({b,i:n.search(ALIAS[b.id])})).filter(x=>x.i>=0).sort((x,y)=>x.i-y.i).map(x=>x.b);
   if(/\b(todos|todas|los tres|ustedes)\b/.test(n)||(group&&!named.length))targets=BOTS.slice();
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
+  /* preguntas para aprender: los tres explican con la pizarra */
+  if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]||BOTS[1])){busy=false;return}}
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
   const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
   if(together){

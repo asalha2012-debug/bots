@@ -77,6 +77,139 @@ async function chat(botId, history, group) {
   return text ? { text, action } : null;
 }
 
+
+/* ---------------- Clases en la pizarra ---------------- */
+// Los tres bots se reparten una explicación muy básica (nivel primaria) y la pizarra
+// dibuja, paso a paso, lo que cada uno va diciendo.
+const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
+const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto'];
+const LESSON_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['titulo', 'pasos'],
+  properties: {
+    titulo: { type: 'string' },
+    pasos: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['bot', 'dice', 'gesto', 'limpiar', 'nueva_fila', 'dibujo'],
+        properties: {
+          bot: { type: 'string', enum: ['chispa', 'lumo', 'nubi'] },
+          dice: { type: 'string' },
+          gesto: { type: 'string', enum: LESSON_GESTURES },
+          limpiar: { type: 'boolean' },
+          nueva_fila: { type: 'boolean' },
+          dibujo: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['tipo'],
+              properties: {
+                tipo: { type: 'string', enum: DRAW_TYPES },
+                emoji: { type: 'string' },
+                cantidad: { type: 'integer' },
+                etiqueta: { type: 'string' },
+                texto: { type: 'string' },
+                numerador: { type: 'integer' },
+                denominador: { type: 'integer' },
+                datos: {
+                  type: 'array',
+                  items: {
+                    type: 'object', additionalProperties: false, required: ['etiqueta', 'valor'],
+                    properties: { etiqueta: { type: 'string' }, valor: { type: 'number' }, emoji: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican matemáticas y finanzas a un niño de primaria (6 a 9 años). Hablan español colombiano neutro, con «tú».
+- Chispa: enérgico y alegre; pone ejemplos divertidos.
+- Lumo: curioso, con gafas; explica la idea principal con claridad.
+- Nubi: tranquilo y cariñoso; resume y da ánimo.
+
+Cómo explican:
+- Siempre muy básico, como para un niño pequeño: palabras sencillas, frases cortas, cosas cotidianas (dulces, frutas, juguetes, monedas, una alcancía, la tienda del barrio).
+- Números pequeños y redondos. Si hay dinero, en pesos colombianos y cantidades sencillas (por ejemplo $500, $1.000, $2.000).
+- Nada de términos técnicos; si uno es inevitable, explícalo con un ejemplo.
+- Si el tema no es de matemáticas ni de finanzas, explícalo igual de sencillo y, si se puede, con un ejemplo de números o de dinero.
+
+El guion:
+- De 3 a 6 pasos. Los tres bots se reparten los pasos y cada uno habla al menos una vez; normalmente empieza Lumo, Chispa pone el ejemplo y Nubi cierra con un resumen cariñoso.
+- «dice»: una sola frase de máximo 18 palabras, para decir en voz alta (sin emojis, sin símbolos raros; escribe los números como se dicen o con cifras simples).
+- «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase, y que muestran exactamente lo que se dice. Tipos:
+  · icono: un emoji con «cantidad» (1 a 10) para contar cosas, y una «etiqueta» corta opcional.
+  · texto: algo corto y grande en «texto» (máximo 14 caracteres), como «3 + 2 = 5», «$1.000» o «¡Ahorra!».
+  · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional (por ejemplo «+2» o «cada semana»).
+  · barras: comparar cantidades; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
+  · torta: partes de un todo (por ejemplo cómo se reparte el dinero); «datos» con 2 a 4 partes.
+  · fraccion: una pizza partida; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
+- Los elementos de los pasos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y unos 4 elementos por fila).
+- «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
+- «titulo»: el tema en 2 a 4 palabras.`;
+
+const clampN = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
+const str = (v, n) => (typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, n) : '');
+const BOT_IDS = { chispa: 'b1', lumo: 'b2', nubi: 'b3' };
+
+function cleanLesson(L) {
+  if (!L || !Array.isArray(L.pasos)) return null;
+  const pasos = L.pasos.slice(0, 7).map(p => {
+    const dibujo = (Array.isArray(p.dibujo) ? p.dibujo : []).slice(0, 4).map(d => {
+      if (!DRAW_TYPES.includes(d.tipo)) return null;
+      const o = { tipo: d.tipo, etiqueta: str(d.etiqueta, 18) };
+      if (d.tipo === 'icono') { o.emoji = str(d.emoji, 8) || '⭐'; o.cantidad = clampN(d.cantidad, 1, 10, 1); }
+      if (d.tipo === 'texto') { o.texto = str(d.texto, 16); if (!o.texto) return null; }
+      if (d.tipo === 'fraccion') { o.denominador = clampN(d.denominador, 2, 8, 4); o.numerador = clampN(d.numerador, 0, o.denominador, 1); o.emoji = str(d.emoji, 8) || '🍕'; }
+      if (d.tipo === 'barras' || d.tipo === 'torta') {
+        o.datos = (Array.isArray(d.datos) ? d.datos : []).slice(0, d.tipo === 'torta' ? 4 : 5)
+          .map(x => ({ etiqueta: str(x.etiqueta, 12), valor: Math.max(0, Math.min(1e9, +x.valor || 0)), emoji: str(x.emoji, 8) }))
+          .filter(x => x.valor > 0 || d.tipo === 'barras');
+        if (o.datos.length < 2) return null;
+      }
+      return o;
+    }).filter(Boolean);
+    return {
+      bot: BOT_IDS[p.bot] || 'b2', dice: str(p.dice, 220).replace(/[*_#`]/g, ''),
+      gesto: LESSON_GESTURES.includes(p.gesto) ? p.gesto : 'senalar',
+      limpiar: !!p.limpiar, nueva_fila: !!p.nueva_fila, dibujo,
+    };
+  }).filter(p => p.dice);
+  return pasos.length ? { titulo: str(L.titulo, 40), pasos } : null;
+}
+
+async function lesson(firstBot, history, question) {
+  const convo = history.slice(-8).map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 300)}`).join('\n');
+  const first = BOTS[firstBot]?.name || 'Lumo';
+  const params = {
+    model: MODEL,
+    max_tokens: 6000,
+    output_config: { effort: env.CLAUDE_EFFORT || 'low' },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    system: LESSON_SYSTEM,
+    messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\nEl niño pregunta: «${String(question).slice(0, 400)}»\nEmpieza ${first}. Escribe el guion de la explicación.` }],
+  };
+  let msg;
+  try {
+    msg = await claude.beta.messages.create({ ...params, output_config: { ...params.output_config, format: { type: 'json_schema', schema: LESSON_SCHEMA } } });
+  } catch (e) {
+    // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
+    if (!(e instanceof Anthropic.BadRequestError)) throw e;
+    console.error('Esquema rechazado, sin formato estructurado:', e.message);
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}]}';
+    msg = await claude.beta.messages.create(params);
+  }
+  if (msg.stop_reason === 'refusal') return null;
+  const text = msg.content.filter(c => c.type === 'text').map(c => c.text).join('');
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return cleanLesson(JSON.parse(m[0])); } catch { return null; }
+}
+
 /* ---------------- Voz ---------------- */
 const PROVIDER = (env.TTS_PROVIDER ||
   (env.ELEVEN_API_KEY ? 'elevenlabs' : env.AZURE_SPEECH_KEY ? 'azure' : '')).toLowerCase();
@@ -162,6 +295,18 @@ http.createServer(async (req, res) => {
       if (limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       const body = await readJson(req);
       if (!BOTS[body.bot]) return send(res, 400, { error: 'bot desconocido' });
+
+      if (url.pathname === '/api/lesson') {
+        if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
+        try {
+          const L = await lesson(body.bot, Array.isArray(body.history) ? body.history : [], body.text || '');
+          return L ? send(res, 200, L) : send(res, 502, { error: 'No se pudo preparar la clase' });
+        } catch (e) {
+          if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
+          console.error('Clase:', e.message?.split('\n')[0]);
+          return send(res, 502, { error: 'Error de Claude' });
+        }
+      }
 
       if (url.pathname === '/api/chat') {
         if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
