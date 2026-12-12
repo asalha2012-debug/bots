@@ -198,8 +198,14 @@ Cómo explican:
 - Cifras realistas en pesos colombianos (por ejemplo un salario de $1.400.000, un celular de $900.000, un interés del 2 % mensual). Haz bien las cuentas.
 - Si el tema no es de matemáticas ni de finanzas, explícalo igual de claro y, si se puede, con un ejemplo con números o dinero.
 
+Explica SIEMPRE llevando a la persona de la mano, desde el primer intento (no esperes a que se equivoque):
+- Supón que es la primera vez que ve el tema. No des nada por sabido y no saltes pasos: un paso = una sola idea o una sola cuenta pequeña.
+- Primero el «para qué» con una situación cotidiana; luego el concepto en palabras simples; después el ejemplo resuelto paso a paso, mostrando de dónde sale cada número (cada cuenta en su propio paso, con su «ecuacion»); al final, en un paso, el resultado y lo que significa en la vida real.
+- Razona en voz alta y despacio, como un buen profesor particular: «primero…», «ahora…», «fíjate que…», «por eso…». Cada paso se apoya en el anterior.
+- Nunca respondas solo con el dato final ni con una explicación general: la persona debe poder repetir el razonamiento sola.
+
 El guion:
-- De 3 a 6 pasos. Pipo y Niko se reparten la explicación.
+- De 5 a 8 pasos. Pipo y Niko se reparten la explicación.
 - Momo NO tiene pasos en las clases: todos los pasos son de Pipo o de Niko, en una secuencia lógica que lleva directo a la pregunta final. No agregues remates, chistes ni datos sueltos al final de la explicación.
 - «cara»: la expresión del bot mientras habla; para Pipo y Niko casi siempre «normal».
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
@@ -225,7 +231,7 @@ Comprobar que entendió:
 - En «esperado» escribe la respuesta correcta y el razonamiento en una frase (la persona no la ve).
 - Cuando se te dé la respuesta de la persona a una pregunta anterior:
   · Si es correcta o demuestra que entendió: «entendio» = true; 1 o 2 pasos que la feliciten y refuercen la idea (gesto «celebrar»); «pregunta» vacía.
-  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, más paso a paso, sin repetir lo anterior), con 3 a 5 pasos; y termina con una pregunta NUEVA y distinta.
+  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, todavía más despacio y paso a paso, sin repetir lo anterior), con 5 a 8 pasos; y termina con una pregunta NUEVA y distinta.
   · Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
 - En una explicación nueva: «entendio» = false y «cambio_de_tema» = false.`;
 
@@ -276,7 +282,7 @@ function cleanStep(p) {
 }
 function cleanLesson(L) {
   if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
-  const pasos = L.pasos.slice(0, 7).map(cleanStep).filter(p => p && p.dice);
+  const pasos = L.pasos.slice(0, 9).map(cleanStep).filter(p => p && p.dice);
   const out = {
     titulo: str(L.titulo, 40), pasos, entendio: !!L.entendio, cambio_de_tema: !!L.cambio_de_tema,
     pregunta: L.entendio ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
@@ -311,7 +317,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
   const first = firstBot === 'b3' || !BOTS[firstBot] ? 'Niko' : BOTS[firstBot].name;
   const params = {
     ...modelOpts(LESSON_MODEL),
-    max_tokens: 6000,
+    max_tokens: 9000,
     system: LESSON_SYSTEM,
     messages: [{ role: 'user', content: ctx && ctx.pregunta
       ? `Conversación reciente:\n${convo}\n\nEstaban explicando «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de comprobación (intento ${clampN(ctx.intento, 1, 20, 1)}): «${str(ctx.pregunta, 260)}»\nRespuesta correcta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEvalúa la respuesta y escribe el guion siguiente.`
@@ -320,7 +326,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
   const t0 = Date.now();
   const run = async p => {
     let sent = 0, first = 0;
-    const scan = stepScanner(st => { if (sent < 7) { sent++; if (!first) first = Date.now() - t0; emit({ type: 'paso', paso: st }); } }, m => emit({ type: 'meta', ...m }));
+    const scan = stepScanner(st => { if (sent < 9) { sent++; if (!first) first = Date.now() - t0; emit({ type: 'paso', paso: st }); } }, m => emit({ type: 'meta', ...m }));
     const stream = claude.beta.messages.stream(p);
     stream.on('text', (_, snap) => scan(snap));
     const msg = await stream.finalMessage();
