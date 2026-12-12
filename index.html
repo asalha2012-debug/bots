@@ -104,11 +104,12 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #fs{width:40px;height:40px;border:0;background:none;color:#8a8496;display:grid;place-items:center;border-radius:50%}
 #fs svg{width:20px;height:20px}#fs:active{background:#f4f2f7}#fs[hidden]{display:none}
 /* candado: arrastrar el micrófono hasta aquí deja la conversación abierta */
-#lock{position:absolute;z-index:1600;width:44px;height:64px;border-radius:22px;background:#fff;border:1.5px solid #eee8f8;box-shadow:0 8px 24px -12px rgba(90,42,155,.35);color:#8a8496;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s,color .15s,background .15s;pointer-events:none}
-#lock svg{width:20px;height:20px}#lock b{font:800 13px/1 Nunito,sans-serif}
-#lock.on{opacity:1;transform:none}#lock.ready{color:#fff;background:var(--pur);border-color:var(--pur);transform:scale(1.08)}
-#lock{right:calc(var(--side) + 54px);top:calc(var(--top) + 138px)}#lock b::before{content:"↓"}#lock{flex-direction:column-reverse}
-#mic{touch-action:none;--dy:0px}.mdrag #micl{opacity:0}#mic.drag{transition:none}
+/* candados (dos, uno a cada lado del micrófono) y la estela que enseña el camino */
+.lock{position:fixed;z-index:1600;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:1.5px solid #eee8f8;box-shadow:0 8px 24px -12px rgba(90,42,155,.35);color:#8a8496;display:grid;place-items:center;opacity:0;transform:scale(.7);transition:opacity .15s,transform .15s,color .15s,background .15s;pointer-events:none}
+.lock svg{width:20px;height:20px}.lock.on{opacity:1;transform:none}.lock.ready{color:#fff;background:var(--pur);border-color:var(--pur);transform:scale(1.12)}
+.ghost{position:fixed;z-index:1590;border-radius:50%;background:var(--pur);pointer-events:none;opacity:0;animation:ghost 1.3s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes ghost{0%{transform:translate(0,0) scale(.9);opacity:0}15%{opacity:.28}75%{transform:translate(var(--gx),var(--gy)) scale(.75);opacity:.12}100%{transform:translate(var(--gx),var(--gy)) scale(.7);opacity:0}}
+#mic{touch-action:none;--dy:0px;--dx:0px}.mdrag #micl{opacity:0}#mic.drag{transition:none}
 #mic .lk{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--pur);border:1.5px solid #d9ccf2;display:none;place-items:center}
 #mic .lk svg{width:11px;height:11px}#mic.hf .lk{display:grid}
 /* ---------- deslizar hacia abajo para actualizar ---------- */
@@ -116,7 +117,7 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #ptr svg{width:20px;height:20px}#ptr.ready{color:var(--pur)}#ptr.go svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* ---------- micrófono ---------- */
-#mic{position:relative;transform:translateY(var(--dy));width:44px;height:44px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;transition:background .2s}
+#mic{position:fixed;right:var(--side);top:50%;transform:translate(var(--dx),calc(var(--dy) - 50%));width:52px;height:52px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;transition:background .2s}
 #mic svg{width:20px;height:20px}
 #mic .wv,#mic .th{display:none;align-items:center;gap:3px}
 #mic .wv i{width:3px;border-radius:2px;background:#16121f;animation:wv .9s ease-in-out infinite}
@@ -137,12 +138,11 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #status.warn{display:block}
 :root{--logo:24px;--top:max(24px,calc(env(safe-area-inset-top) + 12px));--side:max(24px,calc(env(safe-area-inset-right) + 12px))}
 header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
-#micl{right:var(--side);top:calc(var(--top) + 52px)}#status{top:calc(var(--top) + 110px);left:auto;right:var(--side);transform:none;text-align:right}
+#micl{right:calc(var(--side) + 64px);top:50%;transform:translateY(-50%);text-align:right}#status{top:calc(var(--top) + 110px);left:auto;right:var(--side);transform:none;text-align:right}
 @media (orientation:portrait) and (max-width:600px){
-  #mic{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));transform:translateX(-50%) translateY(var(--dy));width:72px;height:72px}#mic svg{width:28px;height:28px}
+  #mic{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));transform:translate(calc(var(--dx) - 50%),var(--dy));width:72px;height:72px;right:auto;top:auto}#mic svg{width:28px;height:28px}
   #mic .wv i{width:4px}#mic .th i{width:7px;height:7px}
   #micl{left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 84px)}
-  #lock{right:auto;top:auto;left:50%;margin-left:-22px;margin-right:0;bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 166px);flex-direction:column}#lock b::before{content:"↑"}
   #status{left:50%;right:auto;top:auto;transform:translateX(-50%);text-align:center;bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 104px)}
 }
 .vr{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
@@ -168,7 +168,7 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
   </div>
   <div id="micl" aria-hidden="true"></div>
   <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
-  <div id="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b></b></div>
+  <div class="lock" id="lockA" aria-hidden="true"></div><div class="lock" id="lockB" aria-hidden="true"></div>
   <div id="status" aria-live="polite"></div>
 </main>
 <script>
@@ -240,7 +240,9 @@ function scaleBase(){const tot=BOTS.reduce((t,b)=>t+b.sz.front[0],0)*.84;return 
 const halfW=b=>b.sz.front[0]*scaleBase()*.42;
 const gapOf=(a,c)=>halfW(a)+halfW(c)+12;
 /* tramo libre para b sin cruzarse con sus vecinos (salvo con quien intercambia lugar) */
-function slot(b){let lo=Math.max(halfW(b)+6,ZONE?ZONE.lo+halfW(b):0),hi=Math.min(W-halfW(b)-6,ZONE?ZONE.hi-halfW(b):W);
+/* en horizontal el micrófono vive en el borde derecho: los bots no se meten debajo */
+const RW=()=>PORTRAIT.matches?W:W-Math.max(78,Math.min(110,W*.08));
+function slot(b){let lo=Math.max(halfW(b)+6,ZONE?ZONE.lo+halfW(b):0),hi=Math.min(RW()-halfW(b)-6,ZONE?ZONE.hi-halfW(b):W);
   for(const o of BOTS){if(o===b||b.swap===o)continue;
     const ol=o.state==='walk'?Math.min(o.x,o.tx):o.x,oh=o.state==='walk'?Math.max(o.x,o.tx):o.x;
     if(o.x<b.x||(o.x===b.x&&BOTS.indexOf(o)<BOTS.indexOf(b)))lo=Math.max(lo,oh+gapOf(b,o));else hi=Math.min(hi,ol-gapOf(b,o))}
@@ -261,14 +263,14 @@ function separate(dt){const arr=BOTS.slice().sort((a,c)=>a.x-c.x),x0=arr.map(b=>
       if(!da&&!dc&&need>gapOf(a,c)*.3)need*=Math.min(1,dt*12);
       const ta=da||a.state==='talk'||a.state==='think',tc=dc||c.state==='talk'||c.state==='think';
       const wa=ta&&!tc?0:tc&&!ta?1:.5;a.x-=need*wa;c.x+=need*(1-wa)}
-    for(const b of arr){const m=halfW(b)+4;b.x=clamp(b.x,m,W-m)}}
+    for(const b of arr){const m=halfW(b)+4;b.x=clamp(b.x,m,RW()-m)}}
   /* si el bot arrastrado empuja a otro contra el borde, el arrastrado se detiene */
   for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1],need=gapOf(a,c)-(c.x-a.x);if(need<=0||a.swap===c)continue;
     if(a.state==='drag'){a.x-=need;a.px=Math.min(a.px,a.x)}else if(c.state==='drag'){c.x+=need;c.px=Math.max(c.px,c.x)}}
   const free=b=>b.state==='idle'&&!b.swap;
   for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1];if(a.swap===c)continue;
     const need=gapOf(a,c)-(c.x-a.x);if(need<-10)continue;
-    const mR=W-halfW(c)-4,mL=halfW(a)+4,step=need+26+Math.random()*20;
+    const mR=RW()-halfW(c)-4,mL=halfW(a)+4,step=need+26+Math.random()*20;
     if(free(c)&&c.x+step<=mR){c.tx=c.x+step;c.ty=floorY();c.state='walk';c.until=performance.now()+9e4}
     else if(free(a)&&a.x-step>=mL){a.tx=a.x-step;a.ty=floorY();a.state='walk';a.until=performance.now()+9e4}}
   const strd=34*scaleBase()/.5;
@@ -278,7 +280,7 @@ function rndTarget(b,front){const [x,y]=pickSpot(b,front);b.tx=x;b.ty=y}
 function resize(){const r=stage.getBoundingClientRect();const first=!W,pw=W;W=r.width;H=r.height;
   BOTS.forEach((b,i)=>{if(!first&&pw){b.x*=W/pw;b.tx*=W/pw}
     if(first){b.x=W*(.25+.25*i);b.y=floorTop()+(floorBot()-floorTop())*(.35+.25*(i%2))}
-    b.x=Math.max(30,Math.min(W-30,b.x));b.y=Math.max(floorTop(),Math.min(floorBot(),b.y))});try{layoutBoard()}catch(e){}}
+    b.x=Math.max(30,Math.min(RW()-30,b.x));b.y=Math.max(floorTop(),Math.min(floorBot(),b.y))});try{layoutBoard()}catch(e){}}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 
 function viewFor(dx,dy){const ax=Math.abs(dx),ay=Math.abs(dy);
@@ -515,7 +517,7 @@ function tick(now){
       if(b.state==='idle'&&!talker&&!listening&&now>b.until){if(!(Math.random()<.2&&trySwap(b))){rndTarget(b);b.state='walk'}}}
     if(b.state!=='drag'){
       b.x+=b.vx*dt;b.y+=b.vy*dt;
-      if(b.x<30||b.x>W-30){b.x=clamp(b.x,30,W-30);b.vx*=-.3}
+      if(b.x<30||b.x>RW()-30){b.x=clamp(b.x,30,RW()-30);b.vx*=-.3}
       const cy=clamp(b.y,floorTop(),floorBot());if(cy!==b.y){b.y+=(cy-b.y)*ease(7,dt);b.vy*=.9}
     }
     const pv=b.sepV||0,spd=Math.max(Math.hypot(b.vx,b.vy),Math.abs(pv)),walking=b.state==='walk'||(b.state==='talk'&&b.tgo)||(b.state!=='drag'&&spd>3);
@@ -584,7 +586,7 @@ stage.addEventListener('pointerdown',e=>{
 });
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
   if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;if(drag.b.state==='idle'||drag.b.state==='walk'){drag.b.state='drag';drag.b.px=drag.b.x;drag.b.py=drag.b.y;drag.b.el.classList.add('drag')}}
-  if(drag.moved&&drag.b.state==='drag'){drag.b.px=clamp(drag.ox+dx,30,W-30);drag.b.py=clamp(drag.oy+dy,60,H-20)}});
+  if(drag.moved&&drag.b.state==='drag'){drag.b.px=clamp(drag.ox+dx,30,RW()-30);drag.b.py=clamp(drag.oy+dy,60,H-20)}});
 const endDrag=()=>{if(!drag)return;const b=drag.b;
   if(!drag.moved){select(BOTS.indexOf(b));if(group)setGroup(false)}
   else if(b.state==='drag'){b.state='idle';b.vx=b.vy=0;b.until=performance.now()+2500;b.el.classList.remove('drag')}
@@ -787,7 +789,7 @@ function boardShow(title){clearTimeout(boardT);bi.innerHTML='';dots(0,0);bt.text
 function boardHide(ms){clearTimeout(boardT);boardT=setTimeout(()=>{board.classList.remove('on');ZONE=null;for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+800+Math.random()*2500},ms)}
 /* los bots se ponen a un lado de la pizarra, en el mismo orden en que estaban */
 function arrange(){clearTimeout(boardT);if(!boardSide()){ZONE=null;return}
-  ZONE={lo:W*.58,hi:W-6};const arr=BOTS.slice().sort((a,c)=>a.x-c.x),tot=arr.reduce((t,b)=>t+halfW(b)*2,0)+12*(arr.length-1);
+  ZONE={lo:W*.58,hi:RW()-6};const arr=BOTS.slice().sort((a,c)=>a.x-c.x),tot=arr.reduce((t,b)=>t+halfW(b)*2,0)+12*(arr.length-1);
   let x=ZONE.lo+Math.max(0,(ZONE.hi-ZONE.lo-tot)/2);
   for(const b of arr){x+=halfW(b);if(b.swap){b.swap.swap=null;b.swap=null}b.tx=x;b.ty=floorY();if(b.state==='idle'||b.state==='walk'){b.state='walk';b.rush=true}b.until=performance.now()+9e4;x+=halfW(b)+12}}
 const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|se (hace|calcula|suma|resta|multiplica|divide|ahorra)|ahorr\w*|invert\w*|invier\w*|sumo|resto|multiplico|divido)|por que|cuant[oa]s? (es|son)|ayudame a entender|no entiendo)\b|\d+\s*(\+|-|x|\*|\/|por|mas|menos|entre|dividido)\s*\d+/;
@@ -879,7 +881,7 @@ function resetAll(){
   BOTS.forEach((b,i)=>{bubble(b,null);b.bub.classList.remove('pict');clearTimeout(b.bt);
     if(b.swap){b.swap.swap=null;b.swap=null}
     Object.assign(b,{state:'idle',act:null,pend:null,face:null,tgo:false,rush:false,vx:0,vy:0,sepV:0,amp:0,lift:0,lv:0,sp:null,
-      x:W*(.25+.25*i),y:floorY(),tx:W*(.25+.25*i),ty:floorY(),until:now+1500+i*700,flip:false,sx:1,nextFace:now+6000});
+      x:RW()*(.25+.25*i),y:floorY(),tx:RW()*(.25+.25*i),ty:floorY(),until:now+1500+i*700,flip:false,sx:1,nextFace:now+6000});
     b.want={v:'front',f:false};b.cand={v:'front',f:false,t:now};setView(b,'front')});
   status.textContent='';$('#hint').style.opacity=1;if(group)setGroup(false);select(0);
   stage.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'})}
@@ -955,7 +957,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
 /* el micrófono cuenta qué pasa: te escucha, piensa o te toca responder */
 const micl=$('#micl');setInterval(()=>{const think=!listening&&busy&&(WAIT||BOTS.some(b=>b.state==='think'));
   mic.classList.toggle('think',think);
-  const t=listening?'TE ESCUCHO':think?'PENSANDO':busy&&BOTS.some(b=>b.state==='talk')?'TOCA PARA INTERRUMPIR':HFon&&!busy?'CONVERSACIÓN ABIERTA 🔒':!busy&&Date.now()<tipUntil?(PORTRAIT.matches?'DESLIZA ↑ AL 🔒 PARA NO TOCAR MÁS':'DESLIZA ↓ AL 🔒 PARA NO TOCAR MÁS'):mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
+  const t=listening?'TE ESCUCHO':think?'PENSANDO':busy&&BOTS.some(b=>b.state==='talk')?'TOCA PARA INTERRUMPIR':HFon&&!busy?'CONVERSACIÓN ABIERTA 🔒':!busy&&Date.now()<tipUntil?(PORTRAIT.matches?'DESLIZA ← O → AL 🔒 PARA NO TOCAR MÁS':'DESLIZA ↑ O ↓ AL 🔒 · MANTÉN PARA VER'):mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
   if(micl.textContent!==t)micl.textContent=t;micl.classList.toggle('on',!!t);micl.classList.toggle('think',think||(busy&&!listening))},150);
 /* solo se muestran avisos importantes, no el estado de cada bot */
 new MutationObserver(()=>status.classList.toggle('warn',/no |sin permiso|demasiadas|no se pudo|no permite/i.test(status.textContent))).observe(status,{childList:true,characterData:true,subtree:true});
@@ -971,18 +973,34 @@ function flush(){clearTimeout(sendT);const t=buf.trim();buf='';if(t){quiet=0;han
 /* conversación continua: se arrastra el micrófono hasta el candado y queda abierto (como los audios de WhatsApp);
    después de cada respuesta vuelve a escuchar solo. Un toque al micrófono lo desbloquea. */
 let HFon=false,quiet=0,calm=0,skipClick=false;
-const lockEl=$('#lock'),hfUI=()=>{mic.classList.toggle('hf',HFon);mic.title=HFon?'Conversación continua (toca para quitarla)':'Toca para hablar · arrastra al candado para conversar sin tocar'};
+const hfUI=()=>{mic.classList.toggle('hf',HFon);mic.title=HFon?'Conversación continua (toca para quitarla)':'Toca para hablar · arrastra al candado para conversar sin tocar'};
 function hfOff(){HFon=false;quiet=0;hfUI()}
 function hfLock(){HFon=true;quiet=0;hfUI();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   if(busy)interrupt();if(!listening)listenStart()}
-{let g=null;const dir=()=>PORTRAIT.matches?-1:1,LIM=86;
-  mic.addEventListener('pointerdown',e=>{if(e.button)return;g={y:e.clientY,id:e.pointerId,on:false};try{mic.setPointerCapture(e.pointerId)}catch(x){}});
-  mic.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const d=(e.clientY-g.y)*dir();
-    if(!g.on&&d>10){g.on=true;mic.classList.add('drag');lockEl.classList.add('on');document.body.classList.add('mdrag')}
-    if(!g.on)return;const k=Math.max(0,Math.min(LIM,d));mic.style.setProperty('--dy',k*dir()+'px');
-    const r=k>=LIM*.8;if(r&&!lockEl.classList.contains('ready'))try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}lockEl.classList.toggle('ready',r)});
-  const end=e=>{if(!g||e.pointerId!==g.id)return;const was=g.on,ok=lockEl.classList.contains('ready');g=null;
-    mic.classList.remove('drag');document.body.classList.remove('mdrag');mic.style.setProperty('--dy','0px');lockEl.classList.remove('on','ready');
+{const LK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const locks=[$('#lockA'),$('#lockB')];locks.forEach(l=>l.innerHTML=LK);
+  /* vertical: se arrastra a la izquierda o a la derecha; horizontal (micrófono en el borde derecho): arriba o abajo */
+  let g=null,ghosts=[],LIM=86;const vert=()=>!PORTRAIT.matches;
+  const place=()=>{const r=mic.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;
+    /* en horizontal el candado de arriba no puede tapar el botón de pantalla completa */
+    const room=vert()?Math.min(cy-(fsBtn.hidden?28:fsBtn.getBoundingClientRect().bottom+30),innerHeight-cy-28):Math.min(cx,innerWidth-cx)-28;
+    const d=Math.max(R+60,Math.min(86+R+28,room));LIM=d-R-28;
+    locks.forEach((l,i)=>{const sg=i?1:-1;l.style.left=(vert()?cx:cx+sg*d)+'px';l.style.top=(vert()?cy+sg*d:cy)+'px'});return{r,cx,cy}};
+  const showLocks=on=>{if(on)place();locks.forEach(l=>{l.classList.toggle('on',on);if(!on)l.classList.remove('ready')})};
+  const trail=on=>{ghosts.forEach(x=>x.remove());ghosts=[];if(!on)return;const{r}=place();
+    for(const sg of[-1,1])for(let k=0;k<3;k++){const e=document.createElement('div');e.className='ghost';
+      Object.assign(e.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',animationDelay:k*.12+'s'});
+      e.style.setProperty('--gx',vert()?'0px':sg*(LIM+28)+'px');e.style.setProperty('--gy',vert()?sg*(LIM+28)+'px':'0px');document.body.append(e);ghosts.push(e)}};
+  const set=v=>{mic.style.setProperty('--dx',vert()?'0px':v+'px');mic.style.setProperty('--dy',vert()?v+'px':'0px')};
+  mic.addEventListener('pointerdown',e=>{if(e.button)return;place();g={x:e.clientX,y:e.clientY,id:e.pointerId,on:false,held:false};try{mic.setPointerCapture(e.pointerId)}catch(x){}
+    const my=g;g.t=setTimeout(()=>{if(g!==my||g.on)return;g.held=true;showLocks(true);trail(true);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},1000)});
+  mic.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const v=vert()?e.clientY-g.y:e.clientX-g.x;
+    if(!g.on&&Math.abs(v)>10){g.on=true;clearTimeout(g.t);trail(false);mic.classList.add('drag');showLocks(true);document.body.classList.add('mdrag')}
+    if(!g.on)return;const k=Math.max(-LIM,Math.min(LIM,v));set(k);
+    const side=k<0?0:1,r=Math.abs(k)>=LIM*.8;
+    locks.forEach((l,i)=>{const was=l.classList.contains('ready'),now=r&&i===side;if(now&&!was)try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}l.classList.toggle('ready',now)})});
+  const end=e=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.t);const was=g.on||g.held,ok=locks.some(l=>l.classList.contains('ready'));g=null;
+    mic.classList.remove('drag');document.body.classList.remove('mdrag');set(0);showLocks(false);trail(false);
     if(was){skipClick=true;setTimeout(()=>skipClick=false,350);if(ok)hfLock()}};
   mic.addEventListener('pointerup',end);mic.addEventListener('pointercancel',end)}
 /* las primeras veces se explica el gesto */
