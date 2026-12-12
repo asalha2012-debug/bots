@@ -234,13 +234,21 @@ function separate(dt){const arr=BOTS.slice().sort((a,c)=>a.x-c.x),x0=arr.map(b=>
       if(a.swap===c)continue;
       let need=gapOf(a,c)-(c.x-a.x);if(need<=0)continue;
       const da=a.state==='drag',dc=c.state==='drag';
-      if(!da&&!dc&&need>gapOf(a,c)*.3)need*=Math.min(1,dt*20);
+      if(!da&&!dc&&need>gapOf(a,c)*.3)need*=Math.min(1,dt*12);
       const ta=da||a.state==='talk'||a.state==='think',tc=dc||c.state==='talk'||c.state==='think';
       const wa=ta&&!tc?0:tc&&!ta?1:.5;a.x-=need*wa;c.x+=need*(1-wa)}
     for(const b of arr){const m=halfW(b)+4;b.x=clamp(b.x,m,W-m)}}
   /* si el bot arrastrado empuja a otro contra el borde, el arrastrado se detiene */
   for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1],need=gapOf(a,c)-(c.x-a.x);if(need<=0||a.swap===c)continue;
     if(a.state==='drag'){a.x-=need;a.px=Math.min(a.px,a.x)}else if(c.state==='drag'){c.x+=need;c.px=Math.max(c.px,c.x)}}
+  const free=b=>b.state==='idle'&&!b.swap;
+  for(let i=0;i<arr.length-1;i++){const a=arr[i],c=arr[i+1];if(a.swap===c)continue;
+    const need=gapOf(a,c)-(c.x-a.x);if(need<-10)continue;
+    const mR=W-halfW(c)-4,mL=halfW(a)+4,step=need+26+Math.random()*20;
+    if(free(c)&&c.x+step<=mR){c.tx=c.x+step;c.ty=floorY();c.state='walk';c.until=performance.now()+9e4}
+    else if(free(a)&&a.x-step>=mL){a.tx=a.x-step;a.ty=floorY();a.state='walk';a.until=performance.now()+9e4}}
+  const strd=34*scaleBase()/.5;
+  arr.forEach((b,i)=>{const mv=Math.abs(b.x-x0[i]);if(mv>.2&&b.state!=='drag'){b.amp=Math.max(b.amp,.7);b.phase+=mv/strd*Math.PI}});
   arr.forEach((b,i)=>{const v=dt>0?(b.x-x0[i])/dt:0;b.sepV=(b.sepV||0)+(v-(b.sepV||0))*Math.min(1,dt*10)})}
 function rndTarget(b,front){const [x,y]=pickSpot(b,front);b.tx=x;b.ty=y}
 function resize(){const r=stage.getBoundingClientRect();const first=!W,pw=W;W=r.width;H=r.height;
@@ -395,8 +403,8 @@ function tick(now){
       if(b.x<30||b.x>W-30){b.x=clamp(b.x,30,W-30);b.vx*=-.3}
       const cy=clamp(b.y,floorTop(),floorBot());if(cy!==b.y){b.y+=(cy-b.y)*ease(7,dt);b.vy*=.9}
     }
-    const pv=b.sepV||0,spd=Math.max(Math.hypot(b.vx,b.vy),Math.abs(pv)),walking=b.state==='walk'||(b.state==='talk'&&b.tgo)||(b.state!=='drag'&&spd>15);
-    b.amp+=((walking?clamp(spd/(b.speed*.55),0,1):0)-b.amp)*ease(6,dt);
+    const pv=b.sepV||0,spd=Math.max(Math.hypot(b.vx,b.vy),Math.abs(pv)),walking=b.state==='walk'||(b.state==='talk'&&b.tgo)||(b.state!=='drag'&&spd>3);
+    b.amp+=((walking?(spd>3?clamp(spd/(b.speed*.55),.7,1):.35):0)-b.amp)*ease(9,dt);if(walking&&spd>3&&b.amp<.6)b.amp=.6;b.amp=clamp(b.amp,0,1);
     /* --- hacia dónde mira (con histéresis para no parpadear) --- */
     let dv='front',df=false;
     if(walking&&spd>10&&b.state!=='talk')[dv,df]=Math.abs(b.vx)>Math.abs(pv)?viewFor(b.vx,b.vy):viewFor(pv,0);
