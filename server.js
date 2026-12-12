@@ -24,38 +24,38 @@ const PORT = +env.PORT || 3000;
 /* ---------------- Personajes ---------------- */
 const BOTS = {
   b1: {
-    name: 'Chispa',
-    persona: 'Eres Chispa, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
-    azure: { voice: env.AZURE_VOICE_CHISPA || 'es-CO-SalomeNeural', pitch: '+12%', rate: '+12%' },
-    eleven: { voice: env.ELEVEN_VOICE_CHISPA, stability: 0.35, style: 0.55 },
+    name: 'Pipo',
+    persona: 'Eres Pipo, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
+    azure: { voice: (env.AZURE_VOICE_PIPO || env.AZURE_VOICE_CHISPA) || 'es-CO-SalomeNeural', pitch: '+12%', rate: '+12%' },
+    eleven: { voice: (env.ELEVEN_VOICE_PIPO || env.ELEVEN_VOICE_CHISPA), stability: 0.35, style: 0.55 },
   },
   b2: {
-    name: 'Lumo',
-    persona: 'Eres Lumo, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
-    azure: { voice: env.AZURE_VOICE_LUMO || 'es-CO-GonzaloNeural', pitch: '+0%', rate: '+0%' },
-    eleven: { voice: env.ELEVEN_VOICE_LUMO, stability: 0.55, style: 0.25 },
+    name: 'Niko',
+    persona: 'Eres Niko, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
+    azure: { voice: (env.AZURE_VOICE_NIKO || env.AZURE_VOICE_LUMO) || 'es-CO-GonzaloNeural', pitch: '+0%', rate: '+0%' },
+    eleven: { voice: (env.ELEVEN_VOICE_NIKO || env.ELEVEN_VOICE_LUMO), stability: 0.55, style: 0.25 },
   },
   b3: {
-    name: 'Nubi',
-    persona: 'Eres Nubi, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres el inocente del grupo: tierno, curioso como un bebé, sorprendido por todo. NUNCA hablas ni haces sonidos: tu único lenguaje son tus caras, tus movimientos y los dibujitos (emojis) que aparecen en tu burbuja. Siempre rematas con algo tierno, divertido e inesperado.',
+    name: 'Bubu',
+    persona: 'Eres Bubu, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres el inocente del grupo: tierno, curioso como un bebé, sorprendido por todo. NUNCA hablas ni haces sonidos: tu único lenguaje son tus caras, tus movimientos y los dibujitos (emojis) que aparecen en tu burbuja. Siempre rematas con algo tierno, divertido e inesperado.',
     mute: true,
-    azure: { voice: env.AZURE_VOICE_NUBI || 'es-CO-SalomeNeural', pitch: '-10%', rate: '-14%' },
-    eleven: { voice: env.ELEVEN_VOICE_NUBI, stability: 0.35, style: 0.6 },
+    azure: { voice: (env.AZURE_VOICE_BUBU || env.AZURE_VOICE_NUBI) || 'es-CO-SalomeNeural', pitch: '-10%', rate: '-14%' },
+    eleven: { voice: (env.ELEVEN_VOICE_BUBU || env.ELEVEN_VOICE_NUBI), stability: 0.35, style: 0.6 },
   },
 };
 
-const RULES = `Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (el tierno e inocente del grupo, que nunca habla ni hace sonidos: solo caras, gestos y dibujitos); viven juntos en una pantalla y el usuario les habla por voz. Si Nubi acaba de mostrar un dibujito, a veces puedes interpretar con cariño lo que quiso decir.
+const RULES = `Tus amigos son Pipo (enérgico), Niko (curioso, con gafas) y Bubu (el tierno e inocente del grupo, que nunca habla ni hace sonidos: solo caras, gestos y dibujitos); viven juntos en una pantalla y el usuario les habla por voz. Si Bubu acaba de mostrar un dibujito, a veces puedes interpretar con cariño lo que quiso decir.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
 Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
 Te mueves en la pantalla: empieza SIEMPRE con un gesto entre corchetes que acompañe lo que dices, elegido de esta lista: [saludar] [reir] [saltar] [bailar] [celebrar] [asentir] [negar] [pensar] [girar] [acercarse] [quieto]. Si te piden un movimiento (bailar, saltar, dar una vuelta, venir), hazlo con el gesto. Ejemplo: [saludar] ¡Hola! ¿Cómo estás?`;
 const ACTIONS = ['saludar', 'reir', 'saltar', 'bailar', 'celebrar', 'asentir', 'negar', 'pensar', 'girar', 'acercarse', 'quieto'];
-// Nubi no habla: ni hace sonidos: se expresa con caras, movimientos y emojis.
-const NUBI_ACTIONS = [...ACTIONS, 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
+// Bubu no habla: ni hace sonidos: se expresa con caras, movimientos y emojis.
+const BUBU_ACTIONS = [...ACTIONS, 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
 const FACES = ['feliz', 'risa', 'sorpresa', 'enamorado', 'timido', 'triste', 'confundido', 'travieso', 'dormido', 'asustado', 'emocionado', 'pensativo'];
-const NUBI_RULES = `NUNCA hablas ni haces sonidos: no escribas palabras ni sonidos, nada que se pueda leer en voz alta.
+const BUBU_RULES = `NUNCA hablas ni haces sonidos: no escribas palabras ni sonidos, nada que se pueda leer en voz alta.
 Tu lenguaje es el cuerpo, la cara y los dibujitos. Responde SIEMPRE con este formato exacto, en una sola línea y sin nada más:
 [gesto] [cara] {emojis}
-- gesto, uno de: ${NUBI_ACTIONS.map(a => '[' + a + ']').join(' ')}. Usa mucha variedad, sobre todo los tuyos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse.
+- gesto, uno de: ${BUBU_ACTIONS.map(a => '[' + a + ']').join(' ')}. Usa mucha variedad, sobre todo los tuyos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse.
 - cara, una de: ${FACES.map(a => '[' + a + ']').join(' ')}. Cambia de cara a menudo, que se note lo que sientes.
 - emojis: de 1 a 3 emojis entre llaves que aparecen en tu burbuja y cuentan tu idea. Aquí está tu remate: algo tierno, divertido o inesperado (por ejemplo, ante una pregunta de ahorro: {🐷💤}; ante un regaño: {🥺🌷}; ante una despedida: {👋🌙💜}).
 Ejemplos: [abrazar] [enamorado] {🫂💜}  |  [esconderse] [timido] {🙈}  |  [desmayarse] [sorpresa] {🤯✨}`;
@@ -90,7 +90,7 @@ async function chat(botId, history, group, remate) {
   const msg = await claude.beta.messages.create({
     ...modelOpts(CHAT_MODEL),
     max_tokens: 2000,
-    system: b.mute ? `${b.persona}\n${RULES.split('\n')[0]}\n${NUBI_RULES}` : `${b.persona}\n${RULES}`,
+    system: b.mute ? `${b.persona}\n${RULES.split('\n')[0]}\n${BUBU_RULES}` : `${b.persona}\n${RULES}`,
     messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\n${
       b.mute
         ? (remate ? 'Tus amigos acaban de responder. Remata tú: algo tierno, divertido e inesperado. ' : group ? 'Los tres reaccionan casi al mismo tiempo: tú con tu cara, tu gesto y un dibujito. ' : '')
@@ -100,7 +100,7 @@ async function chat(botId, history, group, remate) {
   console.log(`Claude ${b.name}: ${Date.now() - t0} ms (${msg.model})`);
   if (msg.stop_reason === 'refusal') return null;
   let text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
-  if (b.mute) return nubiReply(text);
+  if (b.mute) return bubuReply(text);
   const m = text.match(/^\s*\[([^\]]+)\]/);
   let action = m ? m[1].trim().toLowerCase() : null;
   if (!ACTIONS.includes(action)) action = null;
@@ -108,10 +108,10 @@ async function chat(botId, history, group, remate) {
   return text ? { text, action } : null;
 }
 
-// Separa la respuesta de Nubi en gesto, cara y emojis (Nubi no dice nada en voz alta).
-function nubiReply(raw) {
+// Separa la respuesta de Bubu en gesto, cara y emojis (Bubu no dice nada en voz alta).
+function bubuReply(raw) {
   const tags = [...String(raw).matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-  const action = tags.find(t => NUBI_ACTIONS.includes(t)) || null;
+  const action = tags.find(t => BUBU_ACTIONS.includes(t)) || null;
   const face = tags.find(t => FACES.includes(t)) || null;
   const br = String(raw).match(/\{([^}]*)\}/);
   const emojis = emojisOf(br ? br[1] : raw);
@@ -121,7 +121,7 @@ function nubiReply(raw) {
 
 
 /* ---------------- Clases en la pizarra ---------------- */
-// Chispa y Lumo explican (Nubi solo mira, sin pasos) y la pizarra
+// Pipo y Niko explican (Bubu solo mira, sin pasos) y la pizarra
 // dibuja, paso a paso, lo que cada uno va diciendo.
 const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto', 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
@@ -138,7 +138,7 @@ const LESSON_SCHEMA = {
         type: 'object', additionalProperties: false,
         required: ['bot', 'dice', 'gesto', 'cara', 'limpiar', 'nueva_fila', 'dibujo'],
         properties: {
-          bot: { type: 'string', enum: ['chispa', 'lumo'] },
+          bot: { type: 'string', enum: ['pipo', 'niko'] },
           dice: { type: 'string' },
           gesto: { type: 'string', enum: LESSON_GESTURES },
           cara: { type: 'string', enum: ['normal', ...FACES] },
@@ -170,15 +170,15 @@ const LESSON_SCHEMA = {
       },
     },
     pregunta: { type: 'string' },
-    bot_pregunta: { type: 'string', enum: ['chispa', 'lumo'] },
+    bot_pregunta: { type: 'string', enum: ['pipo', 'niko'] },
     esperado: { type: 'string' },
   },
 };
 
-const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican temas de matemáticas y finanzas a una persona que acaba de terminar el bachillerato (unos 17 o 18 años). Hablan español colombiano neutro, con «tú».
-- Chispa: enérgico y alegre; aporta ejemplos de la vida diaria.
-- Lumo: curioso, con gafas; explica la idea principal con claridad y precisión.
-- Nubi: el tierno e inocente del grupo. NUNCA habla ni hace sonidos. En las clases solo mira y reacciona con su cara; no tiene pasos.
+const LESSON_SYSTEM = `Eres el guionista de Pipo, Niko y Bubu, tres bots que viven en una pantalla y explican temas de matemáticas y finanzas a una persona que acaba de terminar el bachillerato (unos 17 o 18 años). Hablan español colombiano neutro, con «tú».
+- Pipo: enérgico y alegre; aporta ejemplos de la vida diaria.
+- Niko: curioso, con gafas; explica la idea principal con claridad y precisión.
+- Bubu: el tierno e inocente del grupo. NUNCA habla ni hace sonidos. En las clases solo mira y reacciona con su cara; no tiene pasos.
 
 Cómo explican:
 - Claro y concreto, para alguien que terminó el colegio: puedes usar los términos correctos (interés compuesto, tasa, porcentaje, inflación, presupuesto, ecuación, función…) siempre que expliques qué significan.
@@ -187,9 +187,9 @@ Cómo explican:
 - Si el tema no es de matemáticas ni de finanzas, explícalo igual de claro y, si se puede, con un ejemplo con números o dinero.
 
 El guion:
-- De 3 a 6 pasos. Chispa y Lumo se reparten la explicación.
-- Nubi NO tiene pasos en las clases: todos los pasos son de Chispa o de Lumo, en una secuencia lógica que lleva directo a la pregunta final. No agregues remates, chistes ni datos sueltos al final de la explicación.
-- «cara»: la expresión del bot mientras habla; para Chispa y Lumo casi siempre «normal».
+- De 3 a 6 pasos. Pipo y Niko se reparten la explicación.
+- Bubu NO tiene pasos en las clases: todos los pasos son de Pipo o de Niko, en una secuencia lógica que lleva directo a la pregunta final. No agregues remates, chistes ni datos sueltos al final de la explicación.
+- «cara»: la expresión del bot mientras habla; para Pipo y Niko casi siempre «normal».
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
   · icono: un emoji con «cantidad» (1 a 10) y una «etiqueta» corta opcional.
@@ -203,7 +203,7 @@ El guion:
 - «titulo»: el tema en 2 a 4 palabras.
 
 Comprobar que entendió:
-- Al final, Chispa o Lumo («bot_pregunta»; nunca Nubi, que no habla) hace UNA «pregunta» corta para comprobar que la persona entendió: un mini ejercicio o un caso práctico con números sencillos que se pueda responder en voz alta (máximo 30 palabras). No la incluyas en los pasos: va solo en «pregunta».
+- Al final, Pipo o Niko («bot_pregunta»; nunca Bubu, que no habla) hace UNA «pregunta» corta para comprobar que la persona entendió: un mini ejercicio o un caso práctico con números sencillos que se pueda responder en voz alta (máximo 30 palabras). No la incluyas en los pasos: va solo en «pregunta».
 - En «esperado» escribe la respuesta correcta y el razonamiento en una frase (la persona no la ve).
 - Cuando se te dé la respuesta de la persona a una pregunta anterior:
   · Si es correcta o demuestra que entendió: «entendio» = true; 1 o 2 pasos que la feliciten y refuercen la idea (gesto «celebrar»); «pregunta» vacía.
@@ -213,12 +213,12 @@ Comprobar que entendió:
 
 const clampN = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
 const str = (v, n) => (typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, n) : '');
-const BOT_IDS = { chispa: 'b1', lumo: 'b2', nubi: 'b3' };
+const BOT_IDS = { pipo: 'b1', niko: 'b2', bubu: 'b3', chispa: 'b1', lumo: 'b2', nubi: 'b3' };
 
 function cleanStep(p) {
   if (!p || typeof p !== 'object') return null;
-  // En las clases Nubi no tiene pasos: un remate en la pizarra rompe la secuencia de la explicación
-  if (/^(b3|nubi)$/i.test(String(p.bot || '').trim())) return null;
+  // En las clases Bubu no tiene pasos: un remate en la pizarra rompe la secuencia de la explicación
+  if (/^(b3|bubu|nubi)$/i.test(String(p.bot || '').trim())) return null;
   {
     const dibujo = (Array.isArray(p.dibujo) ? p.dibujo : []).slice(0, 4).map(d => {
       if (!DRAW_TYPES.includes(d.tipo)) return null;
@@ -248,7 +248,7 @@ function cleanLesson(L) {
   const out = {
     titulo: str(L.titulo, 40), pasos, entendio: !!L.entendio, cambio_de_tema: !!L.cambio_de_tema,
     pregunta: L.entendio ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
-    bot_pregunta: L.bot_pregunta === 'chispa' ? 'b1' : 'b2', esperado: str(L.esperado, 400),
+    bot_pregunta: L.bot_pregunta === 'pipo' ? 'b1' : 'b2', esperado: str(L.esperado, 400),
   };
   if (out.cambio_de_tema) return out;
   return pasos.length || out.pregunta ? out : null;
@@ -275,7 +275,7 @@ function stepScanner(onStep, onMeta) {
 
 async function lesson(firstBot, history, question, ctx, emit = () => {}) {
   const convo = history.slice(-8).map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 300)}`).join('\n');
-  const first = firstBot === 'b3' || !BOTS[firstBot] ? 'Lumo' : BOTS[firstBot].name;
+  const first = firstBot === 'b3' || !BOTS[firstBot] ? 'Niko' : BOTS[firstBot].name;
   const params = {
     ...modelOpts(LESSON_MODEL),
     max_tokens: 6000,
@@ -301,7 +301,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "lumo", "esperado": "..."}';
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
     out = await run(params);
   }
   const { msg } = out;

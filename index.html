@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Habla con los bots</title>
-<meta name="claude:search" content="Un patio de juegos interactivo donde tres bots morados y turquesa caminan libremente por la pantalla y conversan contigo por voz. Pulsas el micrófono, hablas, y el bot elegido te responde en voz alta con su propia personalidad: Chispa enérgico, Lumo curioso con gafas y Nubi tranquilo. Puedes arrastrarlos, llamarlos tocando el suelo o hablar con los tres a la vez. Parecido a un asistente de voz con mascotas animadas.">
+<meta name="claude:search" content="Un patio de juegos interactivo donde tres bots morados y turquesa caminan libremente por la pantalla y conversan contigo por voz. Pulsas el micrófono, hablas, y el bot elegido te responde en voz alta con su propia personalidad: Pipo enérgico, Niko curioso con gafas y Bubu tranquilo. Puedes arrastrarlos, llamarlos tocando el suelo o hablar con los tres a la vez. Parecido a un asistente de voz con mascotas animadas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -157,7 +157,7 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
   
 </header>
 <main id="stage">
-  <p class="hint" id="hint"><b>¿Qué quieres aprender hoy?</b>Toca el micrófono y pregúntale a Chispa, Lumo o Nubi (o a «todos»).</p>
+  <p class="hint" id="hint"><b>¿Qué quieres aprender hoy?</b>Toca el micrófono y pregúntale a Pipo, Niko o Bubu (o a «todos»).</p>
   <section id="board" aria-live="polite"><h2 class="bt"></h2><div class="bw"><div class="bi"></div></div><div class="bd"></div></section>
   <div id="ctl">
     <button id="mic" aria-label="Hablar por voz" title="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span></button>
@@ -173,17 +173,17 @@ const IMG={"b1_back": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOIAAAFCCAY
 
 {
 const BOTS=[
- {id:'b1',av:'34%',mouth:[132.5,178,16,.3],name:'Chispa',traits:'Energético · Vivaz · Alegre',voice:'airy',ttsRate:1.15,pitch:1.6,rate:1.15,gender:'f',speed:120,
+ {id:'b1',av:'34%',mouth:[132.5,178,16,.3],name:'Pipo',traits:'Energético · Vivaz · Alegre',voice:'airy',ttsRate:1.15,pitch:1.6,rate:1.15,gender:'f',speed:120,
   sz:{front:[228,322],q:[200,321],side:[140,321],back:[226,322]},
-  persona:'Eres Chispa, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
+  persona:'Eres Pipo, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
   canned:['¡Hola! ¡Qué alegría oírte!','¡Me encanta! ¡Hágale pues!','¡Uy, qué emoción! Cuéntame más.','¡Eres lo máximo!']},
- {id:'b2',av:'30%',mouth:[90,149,9,0],name:'Lumo',traits:'Pensativo · Listo · Curioso',voice:'glassy',ttsRate:1,pitch:.95,rate:1,gender:'m',speed:80,
+ {id:'b2',av:'30%',mouth:[90,149,9,0],name:'Niko',traits:'Pensativo · Listo · Curioso',voice:'glassy',ttsRate:1,pitch:.95,rate:1,gender:'m',speed:80,
   sz:{front:[160,310],q:[165,310],side:[154,311],back:[161,310]},
-  persona:'Eres Lumo, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
+  persona:'Eres Niko, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
   canned:['Mmm, buena pregunta. Déjame pensarlo.','Dato curioso: los pulpos tienen tres corazones.','Interesante. ¿Por qué lo preguntas?','Depende del punto de vista.']},
- {id:'b3',av:'20%',mouth:[162.5,115,11,0],name:'Nubi',traits:'Tierno · Inocente · Sin palabras',voice:'buttery',ttsRate:.85,pitch:.6,rate:.82,gender:'f',speed:55,
+ {id:'b3',av:'20%',mouth:[162.5,115,11,0],name:'Bubu',traits:'Tierno · Inocente · Sin palabras',voice:'buttery',ttsRate:.85,pitch:.6,rate:.82,gender:'f',speed:55,
   sz:{front:[291,285],q:[271,285],side:[218,287],back:[302,286]},
-  mute:true,persona:'Eres Nubi, un bot morado redondito y abrazable, el inocente del grupo. Nunca hablas ni haces sonidos: te expresas solo con la cara, el cuerpo y dibujitos (emojis).',
+  mute:true,persona:'Eres Bubu, un bot morado redondito y abrazable, el inocente del grupo. Nunca hablas ni haces sonidos: te expresas solo con la cara, el cuerpo y dibujitos (emojis).',
   canned:['💜','🌷✨','🙈','🫧','🍪'],cannedEmo:['💜','🌷✨','🙈','🫧','🍪'],cannedFace:['enamorado','feliz','timido','emocionado','travieso']}
 ];
 const $=s=>document.querySelector(s);
@@ -408,7 +408,7 @@ function gesture(b,now,s0){const g=b.g;g.rL=g.rR=g.lL=g.lR=g.y=g.rot=g.sq=0;let 
     case'mecerse':g.rot=Math.sin(t*TAU*.7)*8*env;g.y=Math.abs(Math.sin(t*TAU*.7))*3*u*env;break;
   }
   return view}
-/* ---------- caras de Nubi (su lenguaje) ---------- */
+/* ---------- caras de Bubu (su lenguaje) ---------- */
 const FACES={feliz:{e:'happy',m:'smile',bl:1},risa:{e:'squint',m:'laugh',bl:1},sorpresa:{e:'big',m:'o',br:'up'},
   enamorado:{e:'heart',m:'cat',bl:1,fx:['💜','💕']},timido:{e:'down',m:'tiny',bl:2},triste:{e:'shiny',m:'frown',br:'sad',tear:1},
   confundido:{e:'odd',m:'wavy',br:'odd',fx:['❓']},travieso:{e:'wink',m:'tongue',bl:1},dormido:{e:'closed',m:'osm',fx:['💤']},
@@ -425,7 +425,7 @@ function setFace(b,k,ms){if(!FACES[k])return;b.face={k,t0:performance.now(),unti
 function fxPop(b,e){const d=document.createElement('span');d.className='fx';d.textContent=e;
   d.style.setProperty('--x',(Math.random()*50-10)+'px');d.style.setProperty('--dx',(Math.random()*30-15)+'px');
   d.style.bottom=b.cv.offsetHeight*.78+'px';b.el.append(d);setTimeout(()=>d.remove(),2000)}
-/* la carita blanca de Nubi como máscara (para borrar sus ojos sin salirse del borde morado) */
+/* la carita blanca de Bubu como máscara (para borrar sus ojos sin salirse del borde morado) */
 function plateOf(b){if(b.plate!==undefined)return b.plate;const im=b.I.nm;if(!im.complete||!im.naturalWidth)return null;
   const[w,h]=b.sz.front;try{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
     const D=x.getImageData(0,0,w,h),d=D.data,o=x.createImageData(w,h);
@@ -524,7 +524,7 @@ function tick(now){
     else if(walking&&spd>2&&b.state!=='talk')[dv,df]=Math.abs(b.vx)>Math.abs(pv)?viewFor(b.vx,b.vy):viewFor(pv,0);
     else if(b.state==='idle'&&talker&&talker!==b){const dx=talker.x-b.x;[dv,df]=Math.abs(dx)<40?['front',false]:['q',dx<0]}
     if(b.face&&now<b.face.until&&!(walking&&spd>10)&&b.state!=='drag'&&!b.act){dv='front'}
-    /* Nubi está lleno de caritas: cuando está quieto, de vez en cuando hace una */
+    /* Bubu está lleno de caritas: cuando está quieto, de vez en cuando hace una */
     if(b.mute&&!reduce&&b.state==='idle'&&!walking&&now>(b.nextFace||0)){b.nextFace=now+7000+Math.random()*9000;
       if(b.nextFace0){const k=talker&&talker!==b?['sorpresa','feliz','enamorado','confundido','pensativo'][Math.floor(Math.random()*5)]:['feliz','timido','pensativo','emocionado','travieso','dormido','enamorado'][Math.floor(Math.random()*7)];
         setFace(b,k,2200+Math.random()*1400);if(Math.random()<.45&&!b.act){const a=FACE_ACT[k];if(a&&a!=='desmayarse')b.act={k:a,t0:now,keep:1}}}b.nextFace0=1}
@@ -599,14 +599,14 @@ function chipState(){}
 
 /* ---------- IA ---------- */
 /* nombres y cómo los suele escribir el reconocimiento de voz */
-const ALIAS={b1:/\b(chispa|chispas|chispita|chipa|chisp)\b/,b2:/\b(lumo|lumito|lumos|luma|lume|lomo|plumo|lumbo)\b/,b3:/\b(nubi|nubis|nuby|nubbi|nuvi|nobi|nubia|nubie|newbie|nubecita)\b/};
+const ALIAS={b1:/\b(pipo|pipos|pipito|pippo|pipoh|pipon|bipo|pepo)\b/,b2:/\b(niko|nico|nicko|nikko|nicco|niko's|nikito|niquito)\b/,b3:/\b(bubu|bubus|bu bu|boo boo|booboo|bubo|buboo|bubuu|vuvu|bubucito)\b/};
 const SOCIAL=/\b(hola|holi|saludo|saluden|saludar|buen(os|as) (dias|tardes|noches)|bienvenid\w*|chao|chau|adios|hasta (luego|manana|pronto)|nos vemos|despid\w*|rian\w*|reir|ja(ja)+|je(je)+|carcajada\w*|aplaud\w*|celebr\w*|felicit\w*|cumpleanos|bailen|canten|griten|gracias|bravo|hurra|que viva|abrazo\w*|choquen)\b/;
 const GREET=/^(hola|holi|buen(os|as) (dias|tardes|noches)|chao|chau|adios|hasta (luego|manana|pronto)|nos vemos)\b/;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 async function ask(b,onText,grp){
   const hist=transcript.slice(-12).map(l=>`${l.who}: ${l.t}`).join('\n');
   const prompt=`${b.persona}
-Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (tierno, nunca habla ni hace sonidos: solo caras, gestos y dibujitos); viven juntos en una pantalla y el usuario les habla por voz.
+Tus amigos son Pipo (enérgico), Niko (curioso, con gafas) y Bubu (tierno, nunca habla ni hace sonidos: solo caras, gestos y dibujitos); viven juntos en una pantalla y el usuario les habla por voz.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
 Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
 
@@ -724,7 +724,7 @@ async function SAY(b,r,act,grp,face,emo){
   if(fk)setFace(b,fk,9000);
   if(b.mute&&emo){b.bub.classList.add('pict');bubble(b,emo)}
   if(b.mute){status.textContent='';b.act={k:act&&ACTS[act]?act:'rebotar',t0:performance.now(),keep:1};b.pend=null;
-    await new Promise(z=>setTimeout(z,Math.max(2200,(ACTS[b.act.k]||2)*1000+300)))}   /* Nubi no suena: actúa */
+    await new Promise(z=>setTimeout(z,Math.max(2200,(ACTS[b.act.k]||2)*1000+300)))}   /* Bubu no suena: actúa */
   else await speak(b,r);
   if(fk){b.face.until=performance.now()+1800}
   if(b.mute&&emo){bubbleLater(b,2600);setTimeout(()=>b.bub.classList.remove('pict'),2900)}
@@ -912,10 +912,10 @@ async function handle(text){
     const r=next?await next:await ask(b,()=>{});if(CUR!==my)return;
     log(b.name,r.text);
     next=k+1<targets.length?ask(targets[k+1],()=>{}):null;
-    /* Nubi, el tierno del grupo, casi siempre remata lo que dijeron los otros */
-    const nubi=BOTS.find(x=>x.mute),rem=!next&&nubi&&!targets.includes(nubi)&&SRV.chat&&Math.random()<.7?ask(nubi,()=>{},'remate'):null;
+    /* Bubu, el tierno del grupo, casi siempre remata lo que dijeron los otros */
+    const bubu=BOTS.find(x=>x.mute),rem=!next&&bubu&&!targets.includes(bubu)&&SRV.chat&&Math.random()<.7?ask(bubu,()=>{},'remate'):null;
     await say(b,r.text,r.act,false,r.face,r.emo);
-    if(rem){const x=await rem;if(CUR!==my)return;nubi.state='think';await new Promise(z=>setTimeout(z,250));log(nubi.name,x.text);await say(nubi,x.text,x.act,false,x.face,x.emo)}
+    if(rem){const x=await rem;if(CUR!==my)return;bubu.state='think';await new Promise(z=>setTimeout(z,250));log(bubu.name,x.text);await say(bubu,x.text,x.act,false,x.face,x.emo)}
   }
   if(CUR!==my)return;
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
