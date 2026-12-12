@@ -123,7 +123,7 @@ function momoReply(raw) {
 /* ---------------- Clases en la pizarra ---------------- */
 // Pipo y Niko explican (Momo solo mira, sin pasos) y la pizarra
 // dibuja, paso a paso, lo que cada uno va diciendo.
-const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
+const DRAW_TYPES = ['numero', 'ecuacion', 'comparar', 'puntos', 'curva', 'icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto', 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
 const LESSON_SCHEMA = {
   type: 'object', additionalProperties: false,
@@ -156,6 +156,18 @@ const LESSON_SCHEMA = {
                 texto: { type: 'string' },
                 numerador: { type: 'integer' },
                 denominador: { type: 'integer' },
+                valor: { type: 'string' },
+                cambio: { type: 'string' },
+                operacion: { type: 'string' },
+                resultado: { type: 'string' },
+                porcentaje: { type: 'number' },
+                opciones: {
+                  type: 'array',
+                  items: {
+                    type: 'object', additionalProperties: false, required: ['titulo', 'valor', 'gana'],
+                    properties: { titulo: { type: 'string' }, valor: { type: 'string' }, emoji: { type: 'string' }, gana: { type: 'boolean' } },
+                  },
+                },
                 datos: {
                   type: 'array',
                   items: {
@@ -192,12 +204,18 @@ El guion:
 - «cara»: la expresión del bot mientras habla; para Pipo y Niko casi siempre «normal».
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
-  · icono: un emoji con «cantidad» (1 a 10) y una «etiqueta» corta opcional.
-  · texto: algo corto y grande en «texto» (máximo 22 caracteres), como «2 % mensual», «$1.400.000» o «x + 5 = 12».
-  · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional (por ejemplo «+10 %» o «cada mes»).
-  · barras: comparar cantidades o mostrar cómo crecen en el tiempo; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
-  · torta: partes de un todo (por ejemplo un presupuesto); «datos» con 2 a 4 partes.
+  · numero: el número protagonista, enorme. «valor» (máximo 14 caracteres, por ejemplo «$1.020.100» o «12 %»), «etiqueta» corta que dice qué es («en 2 meses») y «cambio» opcional (por ejemplo «+$20.100» o «-5 %»). Úsalo para resultados y datos clave.
+  · ecuacion: una cuenta que se transforma en su resultado. «operacion» (máximo 24 caracteres, por ejemplo «1.000.000 × 1 %») y «resultado» (máximo 14, por ejemplo «$10.000»). Úsala cada vez que haya una cuenta.
+  · comparar: dos opciones lado a lado. «opciones» con exactamente 2 {titulo (máximo 14 caracteres), valor (máximo 12), emoji, gana (true en la mejor opción, false en la otra; ambas false si no hay ganadora)}. Úsalo para decisiones: contado o cuotas, CDT o cuenta de ahorros, antes y después.
+  · puntos: una cuadrícula de 100 puntos donde se pintan los del porcentaje. «porcentaje» (0 a 100), «etiqueta» corta y «emoji» opcional. Úsalo para cualquier porcentaje o proporción (en vez de una torta).
+  · curva: una línea que muestra cómo cambia algo en el tiempo. «datos» con 3 a 8 puntos {etiqueta (por ejemplo «Mes 1», «Año 5»), valor}. Úsala para crecimiento, interés compuesto, inflación o ahorro en el tiempo.
+  · barras: comparar cantidades de cosas distintas (no en el tiempo); «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
+  · icono: un emoji con «cantidad» (1 a 10) y una «etiqueta» corta opcional; para mostrar objetos concretos.
+  · texto: una palabra o idea corta en «texto» (máximo 22 caracteres), cuando ningún otro formato sirve.
+  · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional.
   · fraccion: un círculo partido; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
+  · torta: solo si de verdad hay 3 o 4 partes de un todo; «datos» con esas partes.
+  Prefiere los formatos modernos (numero, ecuacion, comparar, puntos, curva) y cambia de formato entre pasos para que la clase se vea viva. Los emojis se ven en 3D: elige emojis concretos y expresivos (💰 📱 🐷 🎓 💳 🏦 📈).
 - La pizarra muestra UNA idea a la vez: el dibujo de cada paso reemplaza por completo al anterior. Por eso cada paso debe entenderse solo, sin depender de lo dibujado antes (si hace falta, repite el dato clave). Usa de 1 a 3 elementos por paso; uno solo, grande y claro, suele ser lo mejor. Pon «limpiar» y «nueva_fila» siempre en false.
 - «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
 - «titulo»: el tema en 2 a 4 palabras.
@@ -225,6 +243,20 @@ function cleanStep(p) {
       const o = { tipo: d.tipo, etiqueta: str(d.etiqueta, 18) };
       if (d.tipo === 'icono') { o.emoji = str(d.emoji, 8) || '⭐'; o.cantidad = clampN(d.cantidad, 1, 10, 1); }
       if (d.tipo === 'texto') { o.texto = str(d.texto, 22); if (!o.texto) return null; }
+      if (d.tipo === 'numero') { o.valor = str(d.valor, 16); o.cambio = str(d.cambio, 14); o.etiqueta = str(d.etiqueta, 30); if (!o.valor) return null; }
+      if (d.tipo === 'ecuacion') { o.operacion = str(d.operacion, 28); o.resultado = str(d.resultado, 16); if (!o.operacion || !o.resultado) return null; }
+      if (d.tipo === 'comparar') {
+        o.opciones = (Array.isArray(d.opciones) ? d.opciones : []).slice(0, 2)
+          .map(x => ({ titulo: str(x && x.titulo, 16), valor: str(x && x.valor, 14), emoji: str(x && x.emoji, 8), gana: !!(x && x.gana) })).filter(x => x.titulo);
+        if (o.opciones.length < 2) return null;
+        if (o.opciones[0].gana && o.opciones[1].gana) o.opciones[1].gana = false;
+      }
+      if (d.tipo === 'puntos') { o.porcentaje = Math.round(Math.max(0, Math.min(100, +d.porcentaje || 0))); o.emoji = str(d.emoji, 8); o.etiqueta = str(d.etiqueta, 30); }
+      if (d.tipo === 'curva') {
+        o.datos = (Array.isArray(d.datos) ? d.datos : []).slice(0, 8)
+          .map(x => ({ etiqueta: str(x && x.etiqueta, 10), valor: Math.max(-1e12, Math.min(1e12, +(x && x.valor) || 0)) }));
+        if (o.datos.length < 2) return null;
+      }
       if (d.tipo === 'fraccion') { o.denominador = clampN(d.denominador, 2, 8, 4); o.numerador = clampN(d.numerador, 0, o.denominador, 1); o.emoji = str(d.emoji, 8) || '🍕'; }
       if (d.tipo === 'barras' || d.tipo === 'torta') {
         o.datos = (Array.isArray(d.datos) ? d.datos : []).slice(0, d.tipo === 'torta' ? 4 : 5)

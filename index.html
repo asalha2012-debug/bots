@@ -85,9 +85,9 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 @keyframes ink{0%{opacity:0;filter:blur(5px);color:#1fd6d0;text-shadow:0 0 14px #1fd6d0}45%{opacity:1;filter:blur(0);color:#8d5ce0;text-shadow:0 0 12px rgba(141,92,224,.75)}100%{text-shadow:0 0 0 transparent}}
 .txt b.key{display:inline-block;animation:aha 1.1s cubic-bezier(.3,1.5,.5,1)}
 @keyframes aha{0%{transform:scale(1)}30%{transform:scale(1.22);text-shadow:0 0 18px rgba(31,214,208,.9),0 0 4px #fff}100%{transform:scale(1);text-shadow:0 0 0 transparent}}
-.chart path{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards}
+.chart:not(.curve) path{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards}
 @keyframes grow{from{transform:scaleY(0);filter:drop-shadow(0 0 10px #1fd6d0)}}
-.chart path.top{animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards,shine 1.4s .9s ease-in-out}
+.chart:not(.curve) path.top{animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards,shine 1.4s .9s ease-in-out}
 @keyframes shine{40%{filter:drop-shadow(0 0 12px rgba(141,92,224,.9)) brightness(1.15)}}
 .chart text{animation:fadeIn .5s backwards}
 @keyframes fadeIn{from{opacity:0}}
@@ -120,6 +120,43 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:320px;font:700 19px Nunito,sans-serif;color:#8a8496}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .frac .big{font-size:30px;line-height:1}
+/* formatos modernos */
+img.e3{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(42,20,80,.18))}
+.ico .ems img.e3{width:52px;height:52px}
+.hero{gap:4px}.hero .hv{font:800 76px/1 Nunito,sans-serif;letter-spacing:-.035em;color:#5a2a9b;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .hl{font:700 22px/1.2 Nunito,sans-serif;color:#8a8496;max-width:420px}
+.chip{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:5px 12px;border-radius:999px;border:1.5px solid currentColor;font:800 18px/1 Nunito,sans-serif;animation:popIn .5s 1.1s cubic-bezier(.3,1.6,.5,1) backwards}
+.chip.up{color:#13b8b2}.chip.down{color:#e0527a}
+.eq{gap:6px}.eq .op{font:800 44px/1.1 Nunito,sans-serif;color:#16121f;white-space:nowrap;transform-origin:left center;animation:opShrink .7s 1.3s cubic-bezier(.5,0,.2,1) forwards}
+.eq .op b{color:var(--pur)}.eq .op i{font-style:normal;color:#13b8b2}
+@keyframes opShrink{to{transform:scale(.6);opacity:.45;filter:blur(.3px)}}
+.eq .res{font:800 70px/1 Nunito,sans-serif;letter-spacing:-.03em;color:#5a2a9b;white-space:nowrap;animation:resIn .8s 1.6s cubic-bezier(.3,1.5,.5,1) backwards}
+.eq .res em{font-style:normal;color:#13b8b2;margin-right:.18em}
+@keyframes resIn{from{opacity:0;transform:translateX(-30px) scale(.6);filter:blur(8px)}}
+.vs{flex-direction:row;align-items:stretch;gap:14px}
+.vs .opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:170px;padding:20px 22px;border-radius:24px;border:1.5px solid #eee8f8;background:#fff;animation:popIn .55s cubic-bezier(.3,1.4,.5,1) backwards}
+.vs .opt:nth-child(3){animation-delay:.25s}
+.vs .opt img.e3{width:56px;height:56px}.vs .ot{font:700 22px/1.2 Nunito,sans-serif;color:#8a8496}.vs .ov{font:800 40px/1.05 Nunito,sans-serif;color:#16121f;white-space:nowrap}
+.vs .opt.win{border-color:var(--pur);box-shadow:0 14px 34px -16px rgba(90,42,155,.45);animation:popIn .55s cubic-bezier(.3,1.4,.5,1) backwards,winGlow 1.2s 1.2s ease-out}
+.vs .opt.win .ov{color:#5a2a9b}.vs .opt.lose{animation:popIn .55s cubic-bezier(.3,1.4,.5,1) backwards,loseFade .6s 1.2s forwards}
+.vs .ok{position:absolute;right:-10px;top:-10px;width:32px;height:32px;border-radius:50%;background:var(--pur);color:#fff;display:grid;place-items:center;font:800 17px/1 Nunito,sans-serif;animation:popIn .5s 1.2s cubic-bezier(.3,1.8,.5,1) backwards}
+.vs .vsx{align-self:center;font:800 20px/1 Nunito,sans-serif;letter-spacing:.12em;color:#b9a3ea}
+@keyframes winGlow{30%{box-shadow:0 0 0 6px rgba(185,163,234,.3),0 0 34px rgba(31,214,208,.35)}}
+@keyframes loseFade{to{opacity:.5}}
+.dots100{flex-direction:row;align-items:center;gap:26px}
+.dots100 .grid{flex:none;display:grid;grid-template-columns:repeat(10,14px);gap:6px}
+.dots100 .grid i{width:14px;height:14px;border-radius:50%;background:#ece8f3}
+.dots100 .grid i.f{background:var(--pur);animation:dotOn .35s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes dotOn{from{background:#ece8f3;transform:scale(.4)}60%{background:#1fd6d0;transform:scale(1.35)}}
+.dots100 .pc{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px}.dots100 .pv{white-space:nowrap;font:800 64px/1 Nunito,sans-serif;color:#5a2a9b;letter-spacing:-.03em}
+.dots100 .pc img.e3{width:54px;height:54px}.dots100 .lbl{max-width:220px}
+.curve svg{overflow:visible}.curve .ln{fill:none;stroke:#5a2a9b;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:drawLn 1.4s .25s cubic-bezier(.5,0,.2,1) backwards}
+@keyframes drawLn{from{stroke-dashoffset:1}}
+.curve .ar{animation:fadeIn .8s 1s backwards}.curve .pt{fill:#fff;stroke:#5a2a9b;stroke-width:3;animation:popIn .4s backwards}
+.curve .end{fill:#1fd6d0;filter:drop-shadow(0 0 6px #1fd6d0);animation:popIn .5s 1.55s cubic-bezier(.3,1.8,.5,1) backwards,pulse 1.6s 2.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.35)}}
+.curve text{font:700 18px Nunito,sans-serif;fill:#8a8496;text-anchor:middle}.curve .tv{font:800 22px Nunito,sans-serif;fill:#16121f}.curve .tv.last{fill:#5a2a9b;font-size:26px}
+.chart path,.pie path{animation-fill-mode:backwards}
 #board .q{display:block;max-width:560px;white-space:normal;font:800 32px/1.2 Nunito,sans-serif;letter-spacing:-.01em;color:#16121f}
 #board .q b{color:var(--pur);font-weight:800}
 /* ---------- encabezado: logo discreto y menú ---------- */
@@ -762,13 +799,14 @@ async function SAY(b,r,act,grp,face,emo){
 
 /* ---------- pizarra: los bots explican dibujando ---------- */
 const board=$('#board'),bt=board.querySelector('.bt'),bw=board.querySelector('.bw'),bi=board.querySelector('.bi');
-const boardSide=()=>W/H>1.45;   /* pantalla ancha (TV, celular horizontal): pizarra a la izquierda, bots a la derecha */
+const boardSide=()=>W/H>1.45;
+const zoneLo=()=>{const need=BOTS.reduce((t,b)=>t+halfW(b)*2,0)*1.18+50;return Math.max(W*.4,Math.min(W*.58,RW()-6-need))};   /* pantalla ancha (TV, celular horizontal): pizarra a la izquierda, bots a la derecha */
 const PAL=['#5a2a9b','#1fd6d0','#b9a3ea','#2a1450','#13b8b2','#e3ddef'];let GID=0;
 const escH=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function layoutBoard(){if(!W)return;const hd=document.querySelector('header').getBoundingClientRect(),st=stage.getBoundingClientRect();
   const top=Math.max(8,hd.bottom-st.top+Math.max(18,Math.min(34,H*.045)));let L,R,T=top,B;
   const sd=Math.max(20,Math.min(28,W*.06));
-  if(boardSide()){L=sd;R=W*.58-10;B=floorY()-6}
+  if(boardSide()){L=sd;R=zoneLo()-10;B=floorY()-6}
   else{const bh=Math.max(...BOTS.map(b=>b.sz.front[1]))*scaleBase();L=sd;R=W-sd;B=floorY()-bh-14}
   if(PORTRAIT.matches)T=Math.max(T,top);
   Object.assign(board.style,{left:L+'px',top:T+'px',width:Math.max(60,R-L)+'px',height:Math.max(60,B-T)+'px'});fitBoard()}
@@ -780,10 +818,43 @@ function fitBoard(){bi.style.transform='translate(0,-50%)';const BW=bw.clientWid
 const hiNum=t=>escH(t).replace(/(?<![#\w])(\$?\d[\d.,]*(?:\s?%)?)|(\s[x×÷=+−-]\s|[=×÷])/g,(m,n,o)=>n?`<b>${n.replace(/\s/g,'\u00a0')}</b>`:`<i>${o}</i>`);
 function dots(i,n){const bd=board.querySelector('.bd');if(!n||n<2){bd.innerHTML='';return}
   bd.innerHTML=Array.from({length:n},(_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}
+/* emojis en 3D (Fluent Emoji de Microsoft, licencia MIT); si no cargan, queda el emoji normal */
+const E3='https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
+const e3codes=e=>{const cp=[...e].map(c=>c.codePointAt(0).toString(16).padStart(4,'0')),full=cp.join('-'),bare=cp.filter(c=>c!=='fe0f').join('-');
+  return[...new Set([full,bare,cp.length===1?cp[0]+'-fe0f':''].filter(Boolean))]};
+function em3(e){e=String(e||'').trim();if(!e)return'';const c=e3codes(e);
+  return`<img class="e3" alt="${escH(e)}" draggable="false" data-c="${c.join(' ')}" data-k="0" src="${E3+c[0]}.webp" onerror="e3fail(this)">`}
+window.e3fail=img=>{const c=img.dataset.c.split(' '),k=+img.dataset.k+1;if(k<c.length){img.dataset.k=k;img.src=E3+c[k]+'.webp'}else img.replaceWith(document.createTextNode(img.alt))};
+const numParse=v=>{const m=String(v).match(/^(\D*?)(\d[\d.]*)(,\d+)?(.*)$/);if(!m)return null;const n=+m[2].replace(/\./g,'');return isFinite(n)?{pre:m[1],n,dec:m[3]||'',post:m[4],dots:/\./.test(m[2])}:null};
+const fmtCO=n=>Math.round(n).toLocaleString('es-CO');
+function curveSVG(D){const Wd=Math.max(300,Math.min(520,D.length*80)),Hh=150,pad=14,mn=Math.min(0,...D.map(x=>x.valor)),mx=Math.max(...D.map(x=>x.valor)),rg=mx-mn||1;
+  const P=D.map((x,i)=>[pad+i*(Wd-2*pad)/(D.length-1),26+Hh-(x.valor-mn)/rg*Hh*(mn===0&&D[0].valor>0?.85:1)-(mn===0&&D[0].valor>0?0:0)]);
+  /* si todo es positivo y parecido, se acerca la escala para que se note el crecimiento */
+  const lo=Math.min(...D.map(x=>x.valor)),k=(mx-lo)/(mx||1)<.25?{a:lo-(mx-lo)*.6,b:mx}:{a:mn,b:mx};
+  const Y=v=>26+Hh-(v-k.a)/((k.b-k.a)||1)*Hh;P.forEach((p,i)=>p[1]=Y(D[i].valor));
+  let d=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+    d+=`C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}
+  const g=++GID,last=P[P.length-1],fv=v=>Math.abs(v)>=1000?'$'+fmtCO(v):String(Math.round(v*100)/100);
+  const lbls=D.length<=5?D.map((x,i)=>i):[0,D.length-1];
+  return`<svg width="${Wd}" height="${Hh+70}" viewBox="0 0 ${Wd} ${Hh+70}"><defs><linearGradient id="cg${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a3ea" stop-opacity=".45"/><stop offset="1" stop-color="#b9a3ea" stop-opacity="0"/></linearGradient></defs>
+    <path class="ar" d="${d}L${last[0]} ${26+Hh}L${P[0][0]} ${26+Hh}Z" fill="url(#cg${g})"/><path class="ln" pathLength="1" d="${d}"/>
+    ${P.slice(0,-1).map((p,i)=>`<circle class="pt" cx="${p[0]}" cy="${p[1]}" r="5" style="animation-delay:${.3+i/(P.length-1)*1.2}s"/>`).join('')}
+    <circle class="end" cx="${last[0]}" cy="${last[1]}" r="8"/>
+    <text class="tv" x="${P[0][0]}" y="${Math.min(P[0][1]+30,Hh+36)}" style="text-anchor:start">${escH(fv(D[0].valor))}</text><text class="tv last" x="${last[0]}" y="${last[1]-18}" style="text-anchor:end;animation-delay:1.5s">${escH(fv(D[D.length-1].valor))}</text>
+    ${lbls.map(i=>`<text x="${P[i][0]}" y="${Hh+60}" style="text-anchor:${i===0?'start':i===D.length-1?'end':'middle'}">${escH(D[i].etiqueta)}</text>`).join('')}</svg>`}
 function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:'';
   switch(d.tipo){
+    case'numero':{const ch=d.cambio?`<span class="chip ${/^[-−]/.test(d.cambio)?'down':'up'}">${/^[-−]/.test(d.cambio)?'↓':'↑'} ${escH(d.cambio)}</span>`:'';
+      return`<div class="el hero"><div class="hv" data-v="${escH(d.valor)}">${escH(d.valor)}</div>${d.etiqueta?`<div class="hl">${escH(d.etiqueta)}</div>`:''}${ch}</div>`}
+    case'ecuacion':return`<div class="el eq"><div class="op">${hiNum(d.operacion)}</div><div class="res"><em>=</em>${escH(String(d.resultado).replace(/^=\s*/,''))}</div>${lbl}</div>`;
+    case'comparar':{const[a,b]=d.opciones,cls=x=>x.gana?' win':(a.gana||b.gana)?' lose':'';
+      const card=x=>`<div class="opt${cls(x)}">${x.emoji?em3(x.emoji):''}<div class="ot">${escH(x.titulo)}</div><div class="ov">${escH(x.valor)}</div>${x.gana?'<i class="ok">✓</i>':''}</div>`;
+      return`<div class="el vs">${card(a)}<div class="vsx">VS</div>${card(b)}</div>`}
+    case'puntos':{const k=Math.round(d.porcentaje||0);
+      return`<div class="el dots100"><div class="grid">${Array.from({length:100},(_,i)=>i<k?`<i class="f" style="animation-delay:${.3+i*Math.min(.03,1.4/Math.max(k,1))}s"></i>`:'<i></i>').join('')}</div><div class="pc">${d.emoji?em3(d.emoji):''}<div class="pv" data-v="${k} %">${k} %</div>${lbl}</div></div>`}
+    case'curva':return`<div class="el chart curve">${curveSVG(d.datos)}${lbl}</div>`;
     case'icono':{const n=d.cantidad||1,cols=n<=5?n:Math.ceil(n/2);
-      return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${escH(d.emoji)}</span>`).join('')}</div>${lbl}</div>`}
+      return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${em3(d.emoji)}</span>`).join('')}</div>${lbl}</div>`}
     case'texto':return`<div class="el"><span class="txt">${hiNum(d.texto)}</span>${lbl}</div>`;
     case'flecha':return`<div class="el arr">${d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:''}<svg viewBox="0 0 92 46"><path d="M6 23H82M68 11l14 12-14 12"/></svg></div>`;
     case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=Math.max(54,...D.map(x=>Math.max(fmtN(x.valor).length*11.5,((x.emoji?3:0)+x.etiqueta.length)*11)+8)),gap=22,Hh=120,Wd=D.length*(bw2+gap);
@@ -798,7 +869,7 @@ function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</d
     case'fraccion':{const n=d.denominador,k=d.numerador;let p='';const R=54,r=34,gp=n>1?.03:0;
       for(let i=0;i<n;i++){const a0=-Math.PI/2+i/n*Math.PI*2+gp,a1=-Math.PI/2+(i+1)/n*Math.PI*2-gp;
         p+=`<path class="sl" d="M${60+R*Math.cos(a0)} ${60+R*Math.sin(a0)}A${R} ${R} 0 0 1 ${60+R*Math.cos(a1)} ${60+R*Math.sin(a1)}L${60+r*Math.cos(a1)} ${60+r*Math.sin(a1)}A${r} ${r} 0 0 0 ${60+r*Math.cos(a0)} ${60+r*Math.sin(a0)}Z" fill="${i<k?'#5a2a9b':'#efeaf7'}" style="animation-delay:${.15+i*.1}s"/>`}
-      return`<div class="el pie frac"><svg width="140" height="140" viewBox="0 0 120 120">${p}<text class="ctr" x="60" y="60">${k}/${n}</text></svg>${d.emoji?`<div class="big">${escH(d.emoji)}</div>`:''}${lbl}</div>`}
+      return`<div class="el pie frac"><svg width="140" height="140" viewBox="0 0 120 120">${p}<text class="ctr" x="60" y="60">${k}/${n}</text></svg>${d.emoji?`<div class="big">${em3(d.emoji)}</div>`:''}${lbl}</div>`}
   }return''}
 const fmtN=v=>v>=1000?'$'+Math.round(v).toLocaleString('es-CO'):String(Math.round(v*100)/100);
 /* una idea a la vez: cada paso reemplaza al anterior con un fundido suave */
@@ -819,7 +890,7 @@ function burst(x,y,n=14,spread=70){for(let i=0;i<n;i++){const a=Math.random()*6.
   spark(x,y,x+Math.cos(a)*d,y+Math.sin(a)*d,{star:.7,arc:20,lift:10,dur:700+Math.random()*400,delay:Math.random()*80,size:5+Math.random()*9})}}
 /* escritura de luz: cada letra aparece con un brillo, una tras otra */
 function ink(root){const nodes=[];const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  while(tw.nextNode()){const n=tw.currentNode;if(n.parentNode.closest('svg')||!n.nodeValue.trim())continue;nodes.push(n)}
+  while(tw.nextNode()){const n=tw.currentNode;if(n.parentNode.closest('svg,.hv,.pv,.res,.chip,.vsx,.ok')||!n.nodeValue.trim())continue;nodes.push(n)}
   const total=nodes.reduce((t,n)=>t+n.nodeValue.replace(/\s/g,'').length,0)||1,step=Math.min(45,1300/total);let i=0;
   for(const n of nodes){const f=document.createDocumentFragment();
     for(const c of n.nodeValue){if(/\s/.test(c)){f.append(c);continue}const sp=document.createElement('span');sp.className='ch';sp.style.setProperty('--d',(250+i++*step)+'ms');sp.textContent=c;f.append(sp)}
@@ -845,6 +916,14 @@ function slide(html,from){const old=[...bi.querySelectorAll('.slide')];
     el.querySelectorAll('.chart text').forEach((p,i)=>p.style.animationDelay=(.6+(i>>1)*.18)+'s');
     el.querySelectorAll('.pie path').forEach((p,i)=>p.style.animationDelay=(.2+i*.16)+'s');
     const T=ink(el);fitBoard();
+    /* los números protagonistas cuentan hacia arriba y al llegar sueltan estrellas */
+    el.querySelectorAll('.hv,.pv').forEach(h=>{const v=numParse(h.dataset.v);if(!v||reduce)return;const t0=performance.now()+250,dur=1000;
+      const st=()=>{if(!h.isConnected)return;const k=Math.min(1,Math.max(0,(performance.now()-t0)/dur)),e=1-Math.pow(1-k,3);
+        h.textContent=v.pre+(v.dots||v.n>=10000?fmtCO(v.n*e):Math.round(v.n*e))+(k<1?'':v.dec)+v.post;if(k<1)requestAnimationFrame(st);else{h.textContent=h.dataset.v;const r=h.getBoundingClientRect();burst(r.left+r.width*.6,r.top+r.height/2,18,90)}};
+      h.textContent=v.pre+'0'+v.post;requestAnimationFrame(st)});
+    el.querySelectorAll('.eq .res').forEach(r=>setTimeout(()=>{if(!r.isConnected)return;const b=r.getBoundingClientRect();burst(b.left+b.width*.6,b.top+b.height/2,18,90)},2200));
+    el.querySelectorAll('.vs .win').forEach(w=>setTimeout(()=>{if(!w.isConnected)return;const b=w.getBoundingClientRect();burst(b.right-6,b.top+6,14,70)},1300));
+    el.querySelectorAll('.curve .end').forEach(c=>setTimeout(()=>{if(!c.isConnected)return;const b=c.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,14,70)},1700));
     /* el polvo de estrellas sale de la mano del bot que explica y forma el dibujo */
     if(from&&!reduce){const[hx,hy]=handOf(from);for(const[x,y]of ptsIn(el,26))spark(hx,hy,x,y)}
     aha(el,Math.max(T,900))};
@@ -856,7 +935,7 @@ function boardShow(title){clearTimeout(boardT);bi.innerHTML='';dots(0,0);bt.text
 function boardHide(ms){clearTimeout(boardT);boardT=setTimeout(()=>{board.classList.remove('on');ZONE=null;for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+800+Math.random()*2500},ms)}
 /* los bots se ponen a un lado de la pizarra, en el mismo orden en que estaban */
 function arrange(){clearTimeout(boardT);if(!boardSide()){ZONE=null;return}
-  ZONE={lo:W*.58,hi:RW()-6};const arr=BOTS.slice().sort((a,c)=>a.x-c.x),tot=arr.reduce((t,b)=>t+halfW(b)*2,0)+12*(arr.length-1);
+  ZONE={lo:zoneLo(),hi:RW()-6};const arr=BOTS.slice().sort((a,c)=>a.x-c.x),tot=arr.reduce((t,b)=>t+halfW(b)*2,0)+12*(arr.length-1);
   let x=ZONE.lo+Math.max(0,(ZONE.hi-ZONE.lo-tot)/2);
   for(const b of arr){x+=halfW(b);if(b.swap){b.swap.swap=null;b.swap=null}b.tx=x;b.ty=floorY();if(b.state==='idle'||b.state==='walk'){b.state='walk';b.rush=true}b.until=performance.now()+9e4;x+=halfW(b)+12}}
 const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|se (hace|calcula|suma|resta|multiplica|divide|ahorra)|ahorr\w*|invert\w*|invier\w*|sumo|resto|multiplico|divido)|por que|cuant[oa]s? (es|son)|ayudame a entender|no entiendo)\b|\d+\s*(\+|-|x|\*|\/|por|mas|menos|entre|dividido)\s*\d+/;
