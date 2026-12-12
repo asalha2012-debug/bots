@@ -103,17 +103,20 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #ctl{position:absolute;top:var(--top);right:var(--side,24px);display:flex;align-items:center;gap:14px;z-index:1650}
 #fs{width:40px;height:40px;border:0;background:none;color:#8a8496;display:grid;place-items:center;border-radius:50%}
 #fs svg{width:20px;height:20px}#fs:active{background:#f4f2f7}#fs[hidden]{display:none}
-#modo{position:absolute;z-index:1600;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 8px;border-radius:15px;border:1.5px solid #eee8f8;background:#fff;color:#8a8496;font:800 11px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
-#modo i{position:relative;width:24px;height:14px;border-radius:7px;background:#e7e3ee;transition:background .2s}
-#modo i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .2s}
-#modo[aria-checked=true]{color:var(--pur);border-color:#d9ccf2}#modo[aria-checked=true] i{background:var(--pur)}#modo[aria-checked=true] i::after{transform:translateX(10px)}
-#modo{right:var(--side);top:calc(var(--top) + 72px)}
+/* candado: arrastrar el micrófono hasta aquí deja la conversación abierta */
+#lock{position:absolute;z-index:1600;width:44px;height:64px;border-radius:22px;background:#fff;border:1.5px solid #eee8f8;box-shadow:0 8px 24px -12px rgba(90,42,155,.35);color:#8a8496;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s,color .15s,background .15s;pointer-events:none}
+#lock svg{width:20px;height:20px}#lock b{font:800 13px/1 Nunito,sans-serif}
+#lock.on{opacity:1;transform:none}#lock.ready{color:#fff;background:var(--pur);border-color:var(--pur);transform:scale(1.08)}
+#lock{right:calc(var(--side) + 54px);top:calc(var(--top) + 138px)}#lock b::before{content:"↓"}#lock{flex-direction:column-reverse}
+#mic{touch-action:none;--dy:0px}.mdrag #micl{opacity:0}#mic.drag{transition:none}
+#mic .lk{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--pur);border:1.5px solid #d9ccf2;display:none;place-items:center}
+#mic .lk svg{width:11px;height:11px}#mic.hf .lk{display:grid}
 /* ---------- deslizar hacia abajo para actualizar ---------- */
 #ptr{position:absolute;left:50%;top:0;z-index:1700;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;border:1.5px solid #eee8f8;box-shadow:0 6px 18px -8px rgba(90,42,155,.35);color:#b9a3ea;display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none}
 #ptr svg{width:20px;height:20px}#ptr.ready{color:var(--pur)}#ptr.go svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* ---------- micrófono ---------- */
-#mic{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;transition:background .2s}
+#mic{position:relative;transform:translateY(var(--dy));width:44px;height:44px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;transition:background .2s}
 #mic svg{width:20px;height:20px}
 #mic .wv,#mic .th{display:none;align-items:center;gap:3px}
 #mic .wv i{width:3px;border-radius:2px;background:#16121f;animation:wv .9s ease-in-out infinite}
@@ -136,10 +139,10 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
 #micl{right:var(--side);top:calc(var(--top) + 52px)}#status{top:calc(var(--top) + 110px);left:auto;right:var(--side);transform:none;text-align:right}
 @media (orientation:portrait) and (max-width:600px){
-  #mic{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));transform:translateX(-50%);width:72px;height:72px}#mic svg{width:28px;height:28px}
+  #mic{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));transform:translateX(-50%) translateY(var(--dy));width:72px;height:72px}#mic svg{width:28px;height:28px}
   #mic .wv i{width:4px}#mic .th i{width:7px;height:7px}
   #micl{left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 84px)}
-  #modo{right:auto;top:auto;left:calc(50% + 50px);bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 21px)}
+  #lock{right:auto;top:auto;left:50%;margin-left:-22px;margin-right:0;bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 166px);flex-direction:column}#lock b::before{content:"↑"}
   #status{left:50%;right:auto;top:auto;transform:translateX(-50%);text-align:center;bottom:calc(max(20px,calc(env(safe-area-inset-bottom) + 10px)) + 104px)}
 }
 .vr{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
@@ -160,12 +163,12 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
   <p class="hint" id="hint"><b>¿Qué quieres aprender hoy?</b>Toca el micrófono y pregúntale a Pipo, Niko o Momo (o a «todos»).</p>
   <section id="board" aria-live="polite"><h2 class="bt"></h2><div class="bw"><div class="bi"></div></div><div class="bd"></div></section>
   <div id="ctl">
-    <button id="mic" aria-label="Hablar por voz" title="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span></button>
+    <button id="mic" aria-label="Hablar por voz" title="Hablar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wv"><i></i><i></i><i></i><i></i><i></i></span><span class="th"><i></i><i></i><i></i></span><span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></button>
     <button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div id="micl" aria-hidden="true"></div>
   <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
-  <button id="modo" role="switch" aria-checked="false" title="Conversación continua: el micrófono se vuelve a abrir solo después de cada respuesta"><i></i><span>Continuo</span></button>
+  <div id="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b></b></div>
   <div id="status" aria-live="polite"></div>
 </main>
 <script>
@@ -937,7 +940,7 @@ addEventListener('pointerdown',e=>{if(canFS&&!fsOn()&&e.target!==fsBtn&&!e.targe
 /* deslizar hacia abajo (desde una zona sin bots) recarga la página, como en cualquier navegador */
 {const ptr=$('#ptr');let p0=null;
   const off=()=>{ptr.style.transition='transform .25s,opacity .25s';ptr.style.transform='translateY(-60px)';ptr.style.opacity=0;ptr.classList.remove('ready')};
-  stage.addEventListener('pointerdown',e=>{p0=e.target.closest('.bot,button,#modo')?null:{x:e.clientX,y:e.clientY,id:e.pointerId}},{capture:true});
+  stage.addEventListener('pointerdown',e=>{p0=e.target.closest('.bot,button')?null:{x:e.clientX,y:e.clientY,id:e.pointerId}},{capture:true});
   addEventListener('pointermove',e=>{if(!p0||e.pointerId!==p0.id||drag&&drag.moved)return;const dy=e.clientY-p0.y,dx=Math.abs(e.clientX-p0.x);
     if(dy<12||dx>dy*.8){if(dx>40&&dx>dy)p0=null;return}
     const k=Math.min(1,dy/130);ptr.style.transition='none';ptr.style.opacity=Math.min(1,dy/60);
@@ -952,7 +955,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
 /* el micrófono cuenta qué pasa: te escucha, piensa o te toca responder */
 const micl=$('#micl');setInterval(()=>{const think=!listening&&busy&&(WAIT||BOTS.some(b=>b.state==='think'));
   mic.classList.toggle('think',think);
-  const t=listening?'TE ESCUCHO':think?'PENSANDO':busy&&BOTS.some(b=>b.state==='talk')?'TOCA PARA INTERRUMPIR':mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
+  const t=listening?'TE ESCUCHO':think?'PENSANDO':busy&&BOTS.some(b=>b.state==='talk')?'TOCA PARA INTERRUMPIR':HFon&&!busy?'CONVERSACIÓN ABIERTA 🔒':!busy&&Date.now()<tipUntil?(PORTRAIT.matches?'DESLIZA ↑ AL 🔒 PARA NO TOCAR MÁS':'DESLIZA ↓ AL 🔒 PARA NO TOCAR MÁS'):mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
   if(micl.textContent!==t)micl.textContent=t;micl.classList.toggle('on',!!t);micl.classList.toggle('think',think||(busy&&!listening))},150);
 /* solo se muestran avisos importantes, no el estado de cada bot */
 new MutationObserver(()=>status.classList.toggle('warn',/no |sin permiso|demasiadas|no se pudo|no permite/i.test(status.textContent))).observe(status,{childList:true,characterData:true,subtree:true});
@@ -965,12 +968,25 @@ function listenUI(on){listening=on;mic.classList.toggle('on',on);mic.setAttribut
   for(const x of(group?BOTS:[b]))if(x.state==='idle'||x.state==='walk'||x.state==='listen')x.state=on?'listen':'idle';
   if(on)status.textContent=group?'Te escuchan los tres…':`${b.name} te escucha…`;else if(!busy)status.textContent='';}
 function flush(){clearTimeout(sendT);const t=buf.trim();buf='';if(t){quiet=0;handle(t)}else if(HFon&&++quiet>=3)hfOff()}
-/* modo continuo: después de cada respuesta el micrófono se vuelve a abrir solo (lo elige el usuario) */
-const modo=$('#modo');let HF=false,HFon=false,quiet=0,calm=0;try{HF=localStorage.getItem('fiebros-continuo')==='1'}catch(e){}
-const hfUI=()=>{modo.setAttribute('aria-checked',HF);mic.classList.toggle('hf',HFon)};
+/* conversación continua: se arrastra el micrófono hasta el candado y queda abierto (como los audios de WhatsApp);
+   después de cada respuesta vuelve a escuchar solo. Un toque al micrófono lo desbloquea. */
+let HFon=false,quiet=0,calm=0,skipClick=false;
+const lockEl=$('#lock'),hfUI=()=>{mic.classList.toggle('hf',HFon);mic.title=HFon?'Conversación continua (toca para quitarla)':'Toca para hablar · arrastra al candado para conversar sin tocar'};
 function hfOff(){HFon=false;quiet=0;hfUI()}
-modo.onclick=e=>{e.stopPropagation();HF=!HF;try{localStorage.setItem('fiebros-continuo',HF?'1':'0')}catch(e){}
-  if(HF&&!listening&&!busy){HFon=true;quiet=0;listenStart()}else if(!HF)hfOff();hfUI()};
+function hfLock(){HFon=true;quiet=0;hfUI();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  if(busy)interrupt();if(!listening)listenStart()}
+{let g=null;const dir=()=>PORTRAIT.matches?-1:1,LIM=86;
+  mic.addEventListener('pointerdown',e=>{if(e.button)return;g={y:e.clientY,id:e.pointerId,on:false};try{mic.setPointerCapture(e.pointerId)}catch(x){}});
+  mic.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const d=(e.clientY-g.y)*dir();
+    if(!g.on&&d>10){g.on=true;mic.classList.add('drag');lockEl.classList.add('on');document.body.classList.add('mdrag')}
+    if(!g.on)return;const k=Math.max(0,Math.min(LIM,d));mic.style.setProperty('--dy',k*dir()+'px');
+    const r=k>=LIM*.8;if(r&&!lockEl.classList.contains('ready'))try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}lockEl.classList.toggle('ready',r)});
+  const end=e=>{if(!g||e.pointerId!==g.id)return;const was=g.on,ok=lockEl.classList.contains('ready');g=null;
+    mic.classList.remove('drag');document.body.classList.remove('mdrag');mic.style.setProperty('--dy','0px');lockEl.classList.remove('on','ready');
+    if(was){skipClick=true;setTimeout(()=>skipClick=false,350);if(ok)hfLock()}};
+  mic.addEventListener('pointerup',end);mic.addEventListener('pointercancel',end)}
+/* las primeras veces se explica el gesto */
+let tipUntil=0;try{const n=+(localStorage.getItem('fiebros-tip')||0);if(n<3){localStorage.setItem('fiebros-tip',n+1);tipUntil=Date.now()+7000}}catch(e){}
 hfUI();
 setInterval(()=>{const calmNow=HFon&&!busy&&!listening&&!document.hidden&&!BOTS.some(b=>b.state==='talk'||b.state==='think');
   if(!calmNow){calm=0;return}if(!calm)calm=Date.now();else if(Date.now()-calm>700){calm=0;listenStart()}},120);
@@ -980,9 +996,10 @@ function wireDict(d){
   d.onState(({state})=>{if(state==='listening')listenUI(true);else if(state==='idle'){listenUI(false);flush()}});
 }
 mic.onclick=()=>{
-  if(busy){interrupt();if(HF){HFon=true;quiet=0;hfUI()}listenStart();return}
+  if(skipClick)return;tipUntil=0;
+  if(busy){interrupt();listenStart();return}
   if(listening){hfOff();if(dict)dict.stop().catch(()=>{});else if(rec)rec.stop();return}
-  if(HF){HFon=true;quiet=0;hfUI()}
+  if(HFon){hfOff();return}
   listenStart()};
 function listenStart(){
   if(listening||busy)return;
