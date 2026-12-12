@@ -37,29 +37,28 @@ const BOTS = {
   },
   b3: {
     name: 'Nubi',
-    persona: 'Eres Nubi, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres el inocente del grupo: tierno, curioso como un bebé, sorprendido por todo. NUNCA hablas con palabras: solo haces sonidos de expresión, y tu verdadero lenguaje son tus caras, tus movimientos y los dibujitos (emojis) que aparecen en tu burbuja. Siempre rematas con algo tierno, divertido e inesperado.',
+    persona: 'Eres Nubi, un bot morado redondito y abrazable, con dos hojitas turquesa en la cabeza, barriga blanca con una luz turquesa y rayas turquesa en los brazos. Eres el inocente del grupo: tierno, curioso como un bebé, sorprendido por todo. NUNCA hablas ni haces sonidos: tu único lenguaje son tus caras, tus movimientos y los dibujitos (emojis) que aparecen en tu burbuja. Siempre rematas con algo tierno, divertido e inesperado.',
     mute: true,
     azure: { voice: env.AZURE_VOICE_NUBI || 'es-CO-SalomeNeural', pitch: '-10%', rate: '-14%' },
     eleven: { voice: env.ELEVEN_VOICE_NUBI, stability: 0.35, style: 0.6 },
   },
 };
 
-const RULES = `Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (el tierno e inocente del grupo, que nunca habla: solo hace sonidos, caras y dibujitos); viven juntos en una pantalla y el usuario les habla por voz. Si Nubi acaba de hacer un sonido, a veces puedes interpretar con cariño lo que quiso decir.
+const RULES = `Tus amigos son Chispa (enérgico), Lumo (curioso, con gafas) y Nubi (el tierno e inocente del grupo, que nunca habla ni hace sonidos: solo caras, gestos y dibujitos); viven juntos en una pantalla y el usuario les habla por voz. Si Nubi acaba de mostrar un dibujito, a veces puedes interpretar con cariño lo que quiso decir.
 Hablas español colombiano neutro, como alguien de Bogotá que habla claro: tuteas con «tú», usas «ustedes» y nunca «vosotros», vocabulario latinoamericano, sin regionalismos fuertes ni expresiones de España.
 Tu respuesta solo se escuchará en voz alta: una frase corta y concreta, máximo 15 palabras (dos frases muy cortas solo si es imprescindible). Ve directo al punto, sin rodeos ni saludos innecesarios. Sin emojis, markdown, listas ni acotaciones. No empieces con tu nombre.
 Te mueves en la pantalla: empieza SIEMPRE con un gesto entre corchetes que acompañe lo que dices, elegido de esta lista: [saludar] [reir] [saltar] [bailar] [celebrar] [asentir] [negar] [pensar] [girar] [acercarse] [quieto]. Si te piden un movimiento (bailar, saltar, dar una vuelta, venir), hazlo con el gesto. Ejemplo: [saludar] ¡Hola! ¿Cómo estás?`;
 const ACTIONS = ['saludar', 'reir', 'saltar', 'bailar', 'celebrar', 'asentir', 'negar', 'pensar', 'girar', 'acercarse', 'quieto'];
-// Nubi no habla: se expresa con sonidos, caras, movimientos y emojis.
+// Nubi no habla: ni hace sonidos: se expresa con caras, movimientos y emojis.
 const NUBI_ACTIONS = [...ACTIONS, 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
 const FACES = ['feliz', 'risa', 'sorpresa', 'enamorado', 'timido', 'triste', 'confundido', 'travieso', 'dormido', 'asustado', 'emocionado', 'pensativo'];
-const NUBI_SOUNDS = '¡Jijiji!, ¡Jiji!, Awww…, ¡Oooh!, ¡Uuuh!, ¿Mmm?, Mmm…, ¡Yupiii!, ¡Wiii!, ¡Ups!, ¡Oh, oh!, ¡Uy, uy, uy!, Ñam, ñam, Snif, snif, ¡Achís!, ¡Tadá!, Brrr…, ¿Eh?, ¡Ay!, Uuuf…, ¡Je, je!, Hmmm…, ¡Aaah!, Muac';
-const NUBI_RULES = `NUNCA digas palabras ni frases: solo sonidos de expresión que se puedan pronunciar en voz alta, como ${NUBI_SOUNDS}. Usa de 1 a 3 sonidos, nada más. Sin palabras como «hola», «sí», «gracias» o «no».
-Tu lenguaje es el cuerpo, la cara y los dibujitos. Responde SIEMPRE con este formato exacto, en una sola línea:
-[gesto] [cara] {emojis} sonidos
+const NUBI_RULES = `NUNCA hablas ni haces sonidos: no escribas palabras ni sonidos, nada que se pueda leer en voz alta.
+Tu lenguaje es el cuerpo, la cara y los dibujitos. Responde SIEMPRE con este formato exacto, en una sola línea y sin nada más:
+[gesto] [cara] {emojis}
 - gesto, uno de: ${NUBI_ACTIONS.map(a => '[' + a + ']').join(' ')}. Usa mucha variedad, sobre todo los tuyos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse.
 - cara, una de: ${FACES.map(a => '[' + a + ']').join(' ')}. Cambia de cara a menudo, que se note lo que sientes.
 - emojis: de 1 a 3 emojis entre llaves que aparecen en tu burbuja y cuentan tu idea. Aquí está tu remate: algo tierno, divertido o inesperado (por ejemplo, ante una pregunta de ahorro: {🐷💤}; ante un regaño: {🥺🌷}; ante una despedida: {👋🌙💜}).
-Ejemplos: [abrazar] [enamorado] {🫂💜} Awww…  |  [esconderse] [timido] {🙈} ¡Jiji!  |  [desmayarse] [sorpresa] {🤯✨} ¡Oooh!`;
+Ejemplos: [abrazar] [enamorado] {🫂💜}  |  [esconderse] [timido] {🙈}  |  [desmayarse] [sorpresa] {🤯✨}`;
 const emojisOf = s => (String(s).match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*/gu) || []).slice(0, 3).join('');
 
 /* ---------------- Claude ---------------- */
@@ -82,7 +81,7 @@ async function chat(botId, history, group, remate) {
     system: b.mute ? `${b.persona}\n${RULES.split('\n')[0]}\n${NUBI_RULES}` : `${b.persona}\n${RULES}`,
     messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\n${
       b.mute
-        ? (remate ? 'Tus amigos acaban de responder. Remata tú: algo tierno, divertido e inesperado. ' : group ? 'Los tres reaccionan casi al mismo tiempo, como en coro: un solo sonido corto. ' : '')
+        ? (remate ? 'Tus amigos acaban de responder. Remata tú: algo tierno, divertido e inesperado. ' : group ? 'Los tres reaccionan casi al mismo tiempo: tú con tu cara, tu gesto y un dibujito. ' : '')
         : group ? 'Los tres van a reaccionar casi al mismo tiempo, como en coro: responde con una reacción muy corta y natural (de 1 a 6 palabras; si es para reírse, ríete con «¡jajaja!»). ' : ''
     }Responde ahora solo como ${b.name}.` }],
   });
@@ -96,25 +95,20 @@ async function chat(botId, history, group, remate) {
   return text ? { text, action } : null;
 }
 
-// Separa la respuesta de Nubi en gesto, cara, emojis y sonido (solo sonido: nada de frases largas).
+// Separa la respuesta de Nubi en gesto, cara y emojis (Nubi no dice nada en voz alta).
 function nubiReply(raw) {
   const tags = [...String(raw).matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
   const action = tags.find(t => NUBI_ACTIONS.includes(t)) || null;
   const face = tags.find(t => FACES.includes(t)) || null;
   const br = String(raw).match(/\{([^}]*)\}/);
   const emojis = emojisOf(br ? br[1] : raw);
-  let text = String(raw).replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '')
-    .replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim();
-  // Nubi no dice palabras: solo se quedan los sonidos (jiji, awww, oooh, mmm, yupi…).
-  const SOUND = /^((j[aeiou])+|j[aeiou]|a+w+|[aeiou]*h+|[aeiou]+|h?m+|yupi+|wi+|ups|uy|ay+|nam|snif|achis|tada|br+|eh|u+f+|muac)$/;
-  text = text.split(' ').filter(t => SOUND.test(t.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''))).slice(0, 4).join(' ');
-  text = text.slice(0, 40) || '¡Jiji!';
+  const text = emojis || '💜';
   return { text, action, face, emojis };
 }
 
 
 /* ---------------- Clases en la pizarra ---------------- */
-// Chispa y Lumo explican (Nubi remata con sonidos y un dibujito) y la pizarra
+// Chispa y Lumo explican (Nubi remata con una cara, un gesto y un dibujito) y la pizarra
 // dibuja, paso a paso, lo que cada uno va diciendo.
 const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto', 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
@@ -171,7 +165,7 @@ const LESSON_SCHEMA = {
 const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican temas de matemáticas y finanzas a una persona que acaba de terminar el bachillerato (unos 17 o 18 años). Hablan español colombiano neutro, con «tú».
 - Chispa: enérgico y alegre; aporta ejemplos de la vida diaria.
 - Lumo: curioso, con gafas; explica la idea principal con claridad y precisión.
-- Nubi: el tierno e inocente del grupo. NUNCA habla con palabras: solo hace sonidos de expresión (${NUBI_SOUNDS}), caras y movimientos. No explica: remata con algo tierno, divertido e inesperado.
+- Nubi: el tierno e inocente del grupo. NUNCA habla ni hace sonidos: solo caras, movimientos y dibujitos. No explica: remata con algo tierno, divertido e inesperado.
 
 Cómo explican:
 - Claro y concreto, para alguien que terminó el colegio: puedes usar los términos correctos (interés compuesto, tasa, porcentaje, inflación, presupuesto, ecuación, función…) siempre que expliques qué significan.
@@ -181,7 +175,7 @@ Cómo explican:
 
 El guion:
 - De 3 a 6 pasos. Chispa y Lumo se reparten la explicación.
-- Nubi tiene UN paso, normalmente el último (el remate): «dice» son solo 1 a 3 sonidos, sin ninguna palabra; «cara» y «gesto» muy expresivos (usa sus gestos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse); y en «dibujo» un icono con un emoji inesperado y tierno relacionado con el tema (por ejemplo, en interés compuesto, una bola de nieve ☃️ que crece; en presupuesto, un cerdito 🐷 haciendo dieta). Cuando la persona acierta, Nubi celebra con sonidos.
+- Nubi tiene UN paso, normalmente el último (el remate): «dice» son solo 1 a 3 emojis (lo que aparece en su burbuja), sin ninguna palabra ni sonido; «cara» y «gesto» muy expresivos (usa sus gestos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse); y en «dibujo» un icono con un emoji inesperado y tierno relacionado con el tema (por ejemplo, en interés compuesto, una bola de nieve ☃️ que crece; en presupuesto, un cerdito 🐷 haciendo dieta). Cuando la persona acierta, Nubi celebra con su cara, un gesto y emojis.
 - «cara»: la expresión del bot mientras habla; para Chispa y Lumo casi siempre «normal».
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
@@ -191,7 +185,7 @@ El guion:
   · barras: comparar cantidades o mostrar cómo crecen en el tiempo; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
   · torta: partes de un todo (por ejemplo un presupuesto); «datos» con 2 a 4 partes.
   · fraccion: un círculo partido; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
-- Los elementos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y unos 4 elementos por fila).
+- Los elementos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y 3 elementos por fila; menos elementos se ven más grandes y claros).
 - «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
 - «titulo»: el tema en 2 a 4 palabras.
 
@@ -226,7 +220,7 @@ function cleanLesson(L) {
       return o;
     }).filter(Boolean);
     return {
-      bot: BOT_IDS[p.bot] || 'b2', dice: (BOT_IDS[p.bot] === 'b3' ? nubiReply(p.dice).text : str(p.dice, 220)).replace(/[*_#`]/g, ''),
+      bot: BOT_IDS[p.bot] || 'b2', dice: (BOT_IDS[p.bot] === 'b3' ? (emojisOf(p.dice) || emojisOf((p.dibujo || []).map(d => d && d.emoji).join('')) || '💜') : str(p.dice, 220)).replace(/[*_#`]/g, ''),
       gesto: LESSON_GESTURES.includes(p.gesto) ? p.gesto : 'senalar',
       cara: FACES.includes(p.cara) ? p.cara : 'normal',
       limpiar: !!p.limpiar, nueva_fila: !!p.nueva_fila, dibujo,
@@ -343,7 +337,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/tts') {
       if (limited(ip)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       const bot = url.searchParams.get('bot'), text = String(url.searchParams.get('text') || '').slice(0, 400).trim();
-      if (!BOTS[bot] || !text) return send(res, 400, { error: 'petición no válida' });
+      if (!BOTS[bot] || BOTS[bot].mute || !text) return send(res, 400, { error: 'petición no válida' });
       if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
       let stream;
       try { stream = await tts(bot, text); }
