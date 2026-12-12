@@ -260,6 +260,7 @@ function stepScanner(onStep, onMeta) {
   return text => {
     if (!meta.titulo) { const m = text.match(/"titulo"\s*:\s*"((?:[^"\\]|\\.)*)"/); if (m) { try { meta.titulo = JSON.parse('"' + m[1] + '"'); onMeta({ titulo: str(meta.titulo, 40) }); } catch {} } }
     if (!meta.cambio && /"cambio_de_tema"\s*:\s*true/.test(text)) { meta.cambio = true; onMeta({ cambio_de_tema: true }); }
+    if (!meta.ok && /"entendio"\s*:\s*true/.test(text)) { meta.ok = true; onMeta({ entendio: true }); }
     if (done) return;
     if (!inPasos) { const m = /"pasos"\s*:\s*\[/.exec(text); if (!m) return; inPasos = true; pos = m.index + m[0].length; }
     for (; pos < text.length; pos++) {

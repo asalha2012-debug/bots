@@ -74,9 +74,32 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #board .bd i.on{width:18px;background:var(--pur)}
 #board .bd i.more{background:none;border:1.5px solid #e7e3ee;width:6px;height:6px;box-sizing:border-box}
 .slide{display:flex;flex-direction:column;align-items:flex-start;gap:22px;animation:slIn .32s ease-out both}
-.slide.out{animation:slOut .2s ease-in both}
+.slide.out{animation:slOut .35s ease-in both}
 @keyframes slIn{from{opacity:0;transform:translateY(8px)}}
-@keyframes slOut{to{opacity:0;transform:translateY(-6px)}}
+@keyframes slOut{to{opacity:0;transform:translateY(-10px) scale(.98);filter:blur(6px)}}
+/* ---------- magia: escritura de luz, polvo de estrellas y momentos «¡ajá!» ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:1580;overflow:hidden}
+#fx i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c),0 0 14px var(--c);will-change:transform,opacity}
+#fx i.st{border-radius:0;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);box-shadow:none;filter:drop-shadow(0 0 4px var(--c))}
+.ch{animation:ink .7s ease-out backwards;animation-delay:var(--d)}
+@keyframes ink{0%{opacity:0;filter:blur(5px);color:#1fd6d0;text-shadow:0 0 14px #1fd6d0}45%{opacity:1;filter:blur(0);color:#8d5ce0;text-shadow:0 0 12px rgba(141,92,224,.75)}100%{text-shadow:0 0 0 transparent}}
+.txt b.key{display:inline-block;animation:aha 1.1s cubic-bezier(.3,1.5,.5,1)}
+@keyframes aha{0%{transform:scale(1)}30%{transform:scale(1.22);text-shadow:0 0 18px rgba(31,214,208,.9),0 0 4px #fff}100%{transform:scale(1);text-shadow:0 0 0 transparent}}
+.chart path{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes grow{from{transform:scaleY(0);filter:drop-shadow(0 0 10px #1fd6d0)}}
+.chart path.top{animation:grow .8s cubic-bezier(.2,1.3,.4,1) backwards,shine 1.4s .9s ease-in-out}
+@keyframes shine{40%{filter:drop-shadow(0 0 12px rgba(141,92,224,.9)) brightness(1.15)}}
+.chart text{animation:fadeIn .5s backwards}
+@keyframes fadeIn{from{opacity:0}}
+.pie path,.pie circle{transform-box:fill-box;transform-origin:center;animation:popIn .6s cubic-bezier(.3,1.5,.5,1) backwards}
+.pie svg{transform-origin:center}
+@keyframes popIn{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
+.arr path{stroke-dasharray:160;animation:draw .8s .2s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:160;stroke:#1fd6d0}}
+.ico .ems span{display:inline-block;animation:popIn .55s cubic-bezier(.3,1.6,.5,1) backwards}
+#board.cele{animation:cele 1.6s ease-out}
+@keyframes cele{25%{border-color:#b9a3ea;box-shadow:0 0 0 6px rgba(185,163,234,.25),0 0 40px rgba(31,214,208,.45)}}
+@media(prefers-reduced-motion:reduce){.ch,.chart path,.pie path,.arr path,.ico .ems span,.txt b.key,#board.cele{animation:none}}
 .brow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:22px 34px}
 .el{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .el .lbl{font:700 20px/1.2 Nunito,sans-serif;color:#8a8496;max-width:260px}
@@ -765,7 +788,7 @@ function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</d
     case'flecha':return`<div class="el arr">${d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:''}<svg viewBox="0 0 92 46"><path d="M6 23H82M68 11l14 12-14 12"/></svg></div>`;
     case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=Math.max(54,...D.map(x=>Math.max(fmtN(x.valor).length*11.5,((x.emoji?3:0)+x.etiqueta.length)*11)+8)),gap=22,Hh=120,Wd=D.length*(bw2+gap);
       return`<div class="el chart"><svg width="${Wd}" height="${Hh+56}" viewBox="0 0 ${Wd} ${Hh+56}">${D.map((x,i)=>{const h=Math.max(4,x.valor/mx*Hh),X=i*(bw2+gap)+gap/2,rr=Math.min(6,h/2);
-        return`<path d="M${X} ${Hh+20}V${Hh-h+20+rr}q0-${rr} ${rr}-${rr}h${bw2-2*rr}q${rr} 0 ${rr} ${rr}V${Hh+20}Z" fill="${x.valor===mx?'#5a2a9b':'#e6e0f0'}"/><text class="v" x="${X+bw2/2}" y="${Hh-h+12}">${escH(fmtN(x.valor))}</text><text x="${X+bw2/2}" y="${Hh+50}">${escH((x.emoji?x.emoji+' ':'')+x.etiqueta)}</text>`}).join('')}<line class="base" x1="0" x2="${Wd}" y1="${Hh+21}" y2="${Hh+21}"/></svg>${lbl}</div>`}
+        return`<path${x.valor===mx?' class="top"':''} d="M${X} ${Hh+20}V${Hh-h+20+rr}q0-${rr} ${rr}-${rr}h${bw2-2*rr}q${rr} 0 ${rr} ${rr}V${Hh+20}Z" fill="${x.valor===mx?'#5a2a9b':'#e6e0f0'}"/><text class="v" x="${X+bw2/2}" y="${Hh-h+12}">${escH(fmtN(x.valor))}</text><text x="${X+bw2/2}" y="${Hh+50}">${escH((x.emoji?x.emoji+' ':'')+x.etiqueta)}</text>`}).join('')}<line class="base" x1="0" x2="${Wd}" y1="${Hh+21}" y2="${Hh+21}"/></svg>${lbl}</div>`}
     case'torta':{const D=d.datos,tot=D.reduce((t,x)=>t+x.valor,0)||1;let a0=-Math.PI/2;
       const sl=D.map((x,i)=>{const a1=a0+x.valor/tot*Math.PI*2,gp=D.length>1?.025:0,b0=a0+gp,b1=a1-gp,big=b1-b0>Math.PI?1:0,R=54,r=34,
         p=`M${60+R*Math.cos(b0)} ${60+R*Math.sin(b0)}A${R} ${R} 0 ${big} 1 ${60+R*Math.cos(b1)} ${60+R*Math.sin(b1)}L${60+r*Math.cos(b1)} ${60+r*Math.sin(b1)}A${r} ${r} 0 ${big} 0 ${60+r*Math.cos(b0)} ${60+r*Math.sin(b0)}Z`;a0=a1;
@@ -779,10 +802,54 @@ function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</d
   }return''}
 const fmtN=v=>v>=1000?'$'+Math.round(v).toLocaleString('es-CO'):String(Math.round(v*100)/100);
 /* una idea a la vez: cada paso reemplaza al anterior con un fundido suave */
-function slide(html){const old=[...bi.querySelectorAll('.slide')];
-  const put=()=>{old.forEach(o=>o.remove());bi.insertAdjacentHTML('beforeend',`<div class="slide">${html}</div>`);fitBoard()};
-  if(old.length){old.forEach(o=>o.classList.add('out'));setTimeout(put,200)}else put()}
-function boardStep(p){if(p._n)dots(p._i,p._n);const els=(p.dibujo||[]).map(elHTML).join('');if(els)slide(`<div class="brow">${els}</div>`)}
+/* ----- magia ----- */
+const FX=document.createElement('div');FX.id='fx';document.body.append(FX);
+const SPC=['#1fd6d0','#b9a3ea','#8d5ce0','#7ff0ea','#ffffff'];
+function spark(x0,y0,x1,y1,o={}){if(reduce||FX.childElementCount>160)return;const e=document.createElement('i');
+  if(Math.random()<(o.star??.35))e.className='st';const sz=o.size||(3+Math.random()*(e.className?9:5));
+  e.style.setProperty('--s',sz+'px');e.style.setProperty('--c',SPC[Math.random()*SPC.length|0]);FX.append(e);
+  const mx=(x0+x1)/2+(Math.random()-.5)*(o.arc??160),my=Math.min(y0,y1)-(o.lift??(40+Math.random()*90));
+  const k=o.frames||[{transform:`translate(${x0}px,${y0}px) scale(.3) rotate(0)`,opacity:0},{transform:`translate(${x0}px,${y0}px) scale(1)`,opacity:1,offset:.08},
+    {transform:`translate(${mx}px,${my}px) scale(1.1) rotate(120deg)`,opacity:1,offset:.5},{transform:`translate(${x1}px,${y1}px) scale(.2) rotate(260deg)`,opacity:0}];
+  e.animate(k,{duration:o.dur||(650+Math.random()*450),delay:o.delay??Math.random()*280,easing:'cubic-bezier(.35,.1,.25,1)',fill:'both'}).onfinish=()=>e.remove()}
+const handOf=b=>{const r=b.cv.getBoundingClientRect();return[r.left+r.width*(b.flip?.3:.7),r.top+r.height*.42]};
+function ptsIn(el,n){const rs=[...el.querySelectorAll('.el')].map(x=>x.getBoundingClientRect()).filter(r=>r.width);if(!rs.length)rs.push(el.getBoundingClientRect());
+  return Array.from({length:n},(_,i)=>{const r=rs[i%rs.length];return[r.left+Math.random()*r.width,r.top+Math.random()*r.height]})}
+function burst(x,y,n=14,spread=70){for(let i=0;i<n;i++){const a=Math.random()*6.28,d=spread*(.5+Math.random()*.7);
+  spark(x,y,x+Math.cos(a)*d,y+Math.sin(a)*d,{star:.7,arc:20,lift:10,dur:700+Math.random()*400,delay:Math.random()*80,size:5+Math.random()*9})}}
+/* escritura de luz: cada letra aparece con un brillo, una tras otra */
+function ink(root){const nodes=[];const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(tw.nextNode()){const n=tw.currentNode;if(n.parentNode.closest('svg')||!n.nodeValue.trim())continue;nodes.push(n)}
+  const total=nodes.reduce((t,n)=>t+n.nodeValue.replace(/\s/g,'').length,0)||1,step=Math.min(45,1300/total);let i=0;
+  for(const n of nodes){const f=document.createDocumentFragment();
+    for(const c of n.nodeValue){if(/\s/.test(c)){f.append(c);continue}const sp=document.createElement('span');sp.className='ch';sp.style.setProperty('--d',(250+i++*step)+'ms');sp.textContent=c;f.append(sp)}
+    n.replaceWith(f)}
+  return 250+i*step+500}
+/* el dato clave: el resultado (después del «=») o el único número */
+function aha(slideEl,after){setTimeout(()=>{if(!slideEl.isConnected)return;
+  for(const t of slideEl.querySelectorAll('.txt')){const bs=[...t.querySelectorAll('b')];if(!bs.length)continue;
+    const k=/=/.test(t.textContent)||bs.length===1?bs[bs.length-1]:null;if(!k)continue;
+    k.classList.remove('key');void k.offsetWidth;k.classList.add('key');const r=k.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,16,80)}},after)}
+function dissolve(el){if(reduce)return;for(const[x,y]of ptsIn(el,18))spark(x,y,x+(Math.random()-.3)*120,y-40-Math.random()*80,{arc:30,lift:0,dur:700+Math.random()*500,delay:Math.random()*150})}
+/* ¡acertó!: confeti de estrellas, el lienzo se ilumina y Momo celebra */
+function celebrate(){const r=board.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.45;
+  board.classList.remove('cele');void board.offsetWidth;board.classList.add('cele');
+  if(!reduce)for(let i=0;i<70;i++){const dx=(Math.random()-.5)*innerWidth*.9,up=80+Math.random()*innerHeight*.35,sz=5+Math.random()*10;
+    spark(cx,cy,0,0,{star:.75,size:sz,delay:Math.random()*250,dur:1500+Math.random()*900,frames:[
+      {transform:`translate(${cx}px,${cy}px) scale(.3)`,opacity:0},{transform:`translate(${cx+dx*.5}px,${cy-up}px) scale(1) rotate(180deg)`,opacity:1,offset:.35},
+      {transform:`translate(${cx+dx}px,${cy-up*.3+innerHeight*.5}px) scale(.8) rotate(540deg)`,opacity:0}]})}
+  const m=BOTS.find(x=>x.mute);if(m&&m.state!=='drag'){setFace(m,'emocionado',2600);m.act={k:'rebotar',t0:performance.now(),keep:1}}}
+function slide(html,from){const old=[...bi.querySelectorAll('.slide')];
+  const put=()=>{old.forEach(o=>o.remove());bi.insertAdjacentHTML('beforeend',`<div class="slide">${html}</div>`);const el=bi.lastElementChild;
+    el.querySelectorAll('.chart path').forEach((p,i)=>p.style.animationDelay=(.25+i*.18)+'s');
+    el.querySelectorAll('.chart text').forEach((p,i)=>p.style.animationDelay=(.6+(i>>1)*.18)+'s');
+    el.querySelectorAll('.pie path').forEach((p,i)=>p.style.animationDelay=(.2+i*.16)+'s');
+    const T=ink(el);fitBoard();
+    /* el polvo de estrellas sale de la mano del bot que explica y forma el dibujo */
+    if(from&&!reduce){const[hx,hy]=handOf(from);for(const[x,y]of ptsIn(el,26))spark(hx,hy,x,y)}
+    aha(el,Math.max(T,900))};
+  if(old.length){old.forEach(o=>{o.classList.add('out');dissolve(o)});setTimeout(put,260)}else put()}
+function boardStep(p){if(p._n)dots(p._i,p._n);if(p._party)setTimeout(celebrate,450);const els=(p.dibujo||[]).map(elHTML).join('');if(els)slide(`<div class="brow">${els}</div>`,p.b)}
 let boardT=0;
 function boardShow(title){clearTimeout(boardT);bi.innerHTML='';dots(0,0);bt.textContent=title||'';bt.classList.remove('on');
   layoutBoard();board.classList.add('on');setTimeout(()=>bt.classList.add('on'),60)}
@@ -800,7 +867,7 @@ function lessonStream(body,first){
   const q=[],st={titulo:'',cambio:false,fin:null,done:false,status:0};let wake=null;
   const poke=()=>{if(wake){const w=wake;wake=null;w()}};
   const add=o=>{
-    if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true}
+    if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true;if(o.entendio)st.entendio=true}
     else if(o.type==='paso'&&o.paso&&o.paso.bot!=='b3'){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
     else if(o.type==='fin'&&o.lesson){if(!st.got)(o.lesson.pasos||[]).forEach(p=>add({type:'paso',paso:p}));st.fin=o.lesson;if(o.lesson.titulo)st.titulo=o.lesson.titulo;if(o.lesson.cambio_de_tema)st.cambio=true;
       if(o.lesson.pregunta&&!o.lesson.entendio)preload(BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
@@ -830,8 +897,8 @@ async function runLesson(text,first,ctx){
   if(!p&&!(S.fin&&S.fin.pregunta)){if(!ctx)ZONE=null;return false}
   if(!ctx||!board.classList.contains('on'))boardShow(S.titulo||(ctx&&ctx.titulo));
   else{if(S.titulo)bt.textContent=S.titulo;arrange()}
-  const P=[];
-  for(;p;p=await S.next()){p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(CUR!==my)return true;
+  const P=[];let party=false;
+  for(;p;p=await S.next()){if(ctx&&!party&&(S.entendio||S.fin&&S.fin.entendio)){party=true;p._party=1}p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(CUR!==my)return true;
     if(S.titulo&&bt.textContent!==S.titulo)bt.textContent=S.titulo;
     p._i=P.length-1;p._n=P.length+(S.done?0:1)+(S.done&&!(S.fin&&S.fin.pregunta&&!S.fin.entendio)?0:1);
     log(p.b.name,p.dice);
@@ -851,7 +918,7 @@ async function runLesson(text,first,ctx){
     const qt=L.titulo||(ctx&&ctx.titulo)||'';
     log(qb.name,L.pregunta);
     for(let t=0;t<40&&qb.state==='walk';t++)await new Promise(z=>setTimeout(z,80));
-    setTimeout(()=>{bt.textContent=(qt?qt+' · ':'')+'Pregunta';dots(P.length,P.length+1);slide(`<div class="q">${hiNum(L.pregunta)}</div>`)},300);
+    setTimeout(()=>{bt.textContent=(qt?qt+' · ':'')+'Pregunta';dots(P.length,P.length+1);slide(`<div class="q">${hiNum(L.pregunta)}</div>`,qb)},300);
     await say(qb,L.pregunta,'pensar');if(CUR!==my)return true;
     LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
       pregunta:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now()};
