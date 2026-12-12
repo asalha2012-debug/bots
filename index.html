@@ -108,6 +108,10 @@ h1{margin:0;line-height:0;pointer-events:auto;cursor:pointer;border-radius:8px;-
 #modo i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .2s}
 #modo[aria-checked=true]{color:var(--pur);border-color:#d9ccf2}#modo[aria-checked=true] i{background:var(--pur)}#modo[aria-checked=true] i::after{transform:translateX(10px)}
 #modo{right:var(--side);top:calc(var(--top) + 72px)}
+/* ---------- deslizar hacia abajo para actualizar ---------- */
+#ptr{position:absolute;left:50%;top:0;z-index:1700;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;border:1.5px solid #eee8f8;box-shadow:0 6px 18px -8px rgba(90,42,155,.35);color:#b9a3ea;display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none}
+#ptr svg{width:20px;height:20px}#ptr.ready{color:var(--pur)}#ptr.go svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* ---------- micrófono ---------- */
 #mic{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:var(--pur);color:#fff;display:grid;place-items:center;flex:none;transition:background .2s}
 #mic svg{width:20px;height:20px}
@@ -160,6 +164,7 @@ header{justify-content:flex-start;padding:calc(var(--top) + 8px) var(--side) 0}
     <button id="fs" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div id="micl" aria-hidden="true"></div>
+  <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
   <button id="modo" role="switch" aria-checked="false" title="Conversación continua: el micrófono se vuelve a abrir solo después de cada respuesta"><i></i><span>Continuo</span></button>
   <div id="status" aria-live="polite"></div>
 </main>
@@ -660,10 +665,10 @@ async function speak(b,t){
   const kick=setTimeout(()=>{if(cfg.engine!=='server'&&b.sp&&!b.sp.on){b.sp.on=true;b.sp.t0=performance.now()}},1800);
   const reset=()=>{b.sp.on=false;b.sp.pos=null;b.sp.t0=performance.now()};
   try{
-    if(cfg.engine==='server'){if(await serverSpeak(b,t))return;reset();await nativeSpeak(b,t,{...cfg,voice:autoAssign()[b.id]||null})}
-    else if(cfg.engine==='claude'&&tts){if(await claudeSpeak(b,t,cfg))return;reset();await nativeSpeak(b,t,cfg);}
-    else{await nativeSpeak(b,t,cfg);if(!b.sp.heard&&tts){reset();await claudeSpeak(b,t,cfg)}}
-    if(!b.sp.heard)status.textContent='No he podido reproducir la voz aquí. Sube el volumen o elige otra voz en «Voces».';
+    if(cfg.engine==='server'){if(await serverSpeak(b,t)||b.sp.cut)return;reset();await nativeSpeak(b,t,{...cfg,voice:autoAssign()[b.id]||null})}
+    else if(cfg.engine==='claude'&&tts){if(await claudeSpeak(b,t,cfg)||b.sp.cut)return;reset();await nativeSpeak(b,t,cfg);}
+    else{await nativeSpeak(b,t,cfg);if(!b.sp.heard&&tts&&!b.sp.cut){reset();await claudeSpeak(b,t,cfg)}}
+    if(!b.sp.heard&&!b.sp.cut)status.textContent='No he podido reproducir la voz aquí. Sube el volumen o elige otra voz en «Voces».';
   }finally{clearTimeout(kick);curBot=null;b.sp=null}
 }
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
@@ -705,7 +710,7 @@ function nativeSpeak(b,t,cfg){return new Promise(res=>{
 
 function buildVoiceUI(){}
 
-async function say(b,r,act,grp,face,emo){
+async function SAY(b,r,act,grp,face,emo){
   if(!CUR)return;   /* se reinició la pantalla: lo que estaba pendiente ya no se dice */
   let fk=null;
   if(b.mute){fk=FACES[face]?face:'feliz';if(!(act&&act in ACTS)||act==='quieto')act=FACE_ACT[fk]||'rebotar';if(!emo)emo=r}
@@ -750,7 +755,7 @@ function dots(i,n){const bd=board.querySelector('.bd');if(!n||n<2){bd.innerHTML=
 function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:'';
   switch(d.tipo){
     case'icono':{const n=d.cantidad||1,cols=n<=5?n:Math.ceil(n/2);
-      return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${escH(d.emoji)}</span>`).join('')}</div>${n>1?`<b class="cnt" style="animation-delay:${.3+n*.2}s">${n}</b>`:''}${lbl}</div>`}
+      return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${escH(d.emoji)}</span>`).join('')}</div>${lbl}</div>`}
     case'texto':return`<div class="el"><span class="txt">${hiNum(d.texto)}</span>${lbl}</div>`;
     case'flecha':return`<div class="el arr">${d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:''}<svg viewBox="0 0 92 46"><path d="M6 23H82M68 11l14 12-14 12"/></svg></div>`;
     case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=Math.max(54,...D.map(x=>Math.max(fmtN(x.valor).length*11.5,((x.emoji?3:0)+x.etiqueta.length)*11)+8)),gap=22,Hh=120,Wd=D.length*(bw2+gap);
@@ -791,7 +796,7 @@ function lessonStream(body,first){
   const poke=()=>{if(wake){const w=wake;wake=null;w()}};
   const add=o=>{
     if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true}
-    else if(o.type==='paso'&&o.paso){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
+    else if(o.type==='paso'&&o.paso&&o.paso.bot!=='b3'){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
     else if(o.type==='fin'&&o.lesson){if(!st.got)(o.lesson.pasos||[]).forEach(p=>add({type:'paso',paso:p}));st.fin=o.lesson;if(o.lesson.titulo)st.titulo=o.lesson.titulo;if(o.lesson.cambio_de_tema)st.cambio=true;
       if(o.lesson.pregunta&&!o.lesson.entendio)preload(BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
     else if(o.type==='error')st.status=o.status||502;
@@ -808,19 +813,20 @@ function lessonStream(body,first){
   st.next=async()=>{while(!q.length&&!st.done)await new Promise(z=>wake=z);return q.shift()||null};
   return st}
 async function runLesson(text,first,ctx){
+  const my=CUR,say=(...a)=>CUR===my?SAY(...a):Promise.resolve();
   for(const b of BOTS){if(b.state!=='drag'){bubble(b,'…')}}
   arrange();
   const S=lessonStream({bot:first.id,history:transcript.slice(-8),text,ctx:ctx?{titulo:ctx.titulo,resumen:ctx.resumen,pregunta:ctx.pregunta,esperado:ctx.esperado,intento:ctx.intento}:undefined},first);
-  WAIT=true;let p=await S.next();WAIT=false;
+  WAIT=true;let p=await S.next();if(CUR!==my)return true;WAIT=false;
   for(const b of BOTS)bubble(b,null);
   if(S.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.';
   if(ctx&&S.cambio){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null;return false}
-  if(!CUR)return true;
+  if(CUR!==my)return true;
   if(!p&&!(S.fin&&S.fin.pregunta)){if(!ctx)ZONE=null;return false}
   if(!ctx||!board.classList.contains('on'))boardShow(S.titulo||(ctx&&ctx.titulo));
   else{if(S.titulo)bt.textContent=S.titulo;arrange()}
   const P=[];
-  for(;p;p=await S.next()){p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(!CUR)return true;
+  for(;p;p=await S.next()){p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(CUR!==my)return true;
     if(S.titulo&&bt.textContent!==S.titulo)bt.textContent=S.titulo;
     p._i=P.length-1;p._n=P.length+(S.done?0:1)+(S.done&&!(S.fin&&S.fin.pregunta&&!S.fin.entendio)?0:1);
     log(p.b.name,p.dice);
@@ -832,7 +838,7 @@ async function runLesson(text,first,ctx){
     await new Promise(z=>setTimeout(z,220));
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
-  if(!CUR)return true;
+  if(CUR!==my)return true;
   const L=S.fin||{titulo:S.titulo,pregunta:'',entendio:false};
   const said=P.map(p=>p.b.name+': '+p.dice);
   if(L.pregunta&&!L.entendio){
@@ -841,7 +847,7 @@ async function runLesson(text,first,ctx){
     log(qb.name,L.pregunta);
     for(let t=0;t<40&&qb.state==='walk';t++)await new Promise(z=>setTimeout(z,80));
     setTimeout(()=>{bt.textContent=(qt?qt+' · ':'')+'Pregunta';dots(P.length,P.length+1);slide(`<div class="q">${hiNum(L.pregunta)}</div>`)},300);
-    await say(qb,L.pregunta,'pensar');
+    await say(qb,L.pregunta,'pensar');if(CUR!==my)return true;
     LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
       pregunta:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now()};
     mic.classList.add('ask');clearTimeout(boardT);
@@ -851,6 +857,14 @@ async function runLesson(text,first,ctx){
   boardHide(15000);return true}
 layoutBoard();
 
+/* interrumpir: los bots se callan al instante y la conversación vieja ya no sigue */
+function interrupt(){CUR=null;busy=false;WAIT=false;
+  for(const b of BOTS){if(b.sp)b.sp.cut=true;try{if(b.aud){b.aud.pause();if(b.aud.onended)b.aud.onended()}}catch(e){}}
+  try{if(tts)tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}
+  const now=performance.now();
+  for(const b of BOTS){bubble(b,null);b.bub.classList.remove('pict');clearTimeout(b.bt);
+    if(b.state==='talk'||b.state==='think'){b.state='idle';b.tgo=false;b.act=null}b.until=now+2500;chipState(b,'')}
+  status.textContent=''}
 /* tocar el logo: todo vuelve a empezar (sin recargar la página, así no se sale de pantalla completa) */
 function resetAll(){
   CUR=null;busy=false;LCTX=null;transcript.length=0;if(typeof hfOff==='function')hfOff();
@@ -869,7 +883,8 @@ function resetAll(){
 {const lg=$('#logo');lg.addEventListener('click',resetAll);lg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();resetAll()}})}
 async function handle(text){
   text=text.trim();if(!text||busy)return;
-  busy=true;CUR={};$('#hint').style.opacity=0;
+  busy=true;const my=CUR={};$('#hint').style.opacity=0;
+  const say=(...a)=>CUR===my?SAY(...a):Promise.resolve(),done=()=>{if(CUR===my)busy=false};
   if(LCTX&&Date.now()-LCTX.t>6*60e3){LCTX=null;mic.classList.remove('ask')}
   if(board.classList.contains('on')&&!LCTX)boardHide(0);
   log('Tú',text);
@@ -879,29 +894,30 @@ async function handle(text){
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
   /* preguntas para aprender: los tres explican con la pizarra */
-  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){busy=false;return}
+  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){done();return}
     if(LCTX===c){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null}}
-  if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]&&!named[0].mute?named[0]:BOTS[1])){busy=false;return}}
+  if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]&&!named[0].mute?named[0]:BOTS[1])){done();return}}
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
   const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
   if(together){
     for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
-    const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));
+    const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));if(CUR!==my)return;
     rs.forEach((r,k)=>log(targets[k].name,r.text));
     await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo))));
-    status.textContent='';busy=false;return}
+    if(CUR===my)status.textContent='';done();return}
   let next=null;
-  for(let k=0;k<targets.length;k++){const b=targets[k];
+  for(let k=0;k<targets.length;k++){const b=targets[k];if(CUR!==my)return;
     if(b.swap){b.swap.swap=null;b.swap=null}
     b.state='think';chipState(b,'pensando');bubble(b,'…');status.textContent=`${b.name} está pensando…`;
-    const r=next?await next:await ask(b,()=>{});
+    const r=next?await next:await ask(b,()=>{});if(CUR!==my)return;
     log(b.name,r.text);
     next=k+1<targets.length?ask(targets[k+1],()=>{}):null;
     /* Nubi, el tierno del grupo, casi siempre remata lo que dijeron los otros */
     const nubi=BOTS.find(x=>x.mute),rem=!next&&nubi&&!targets.includes(nubi)&&SRV.chat&&Math.random()<.7?ask(nubi,()=>{},'remate'):null;
     await say(b,r.text,r.act,false,r.face,r.emo);
-    if(rem){const x=await rem;nubi.state='think';await new Promise(z=>setTimeout(z,250));log(nubi.name,x.text);await say(nubi,x.text,x.act,false,x.face,x.emo)}
+    if(rem){const x=await rem;if(CUR!==my)return;nubi.state='think';await new Promise(z=>setTimeout(z,250));log(nubi.name,x.text);await say(nubi,x.text,x.act,false,x.face,x.emo)}
   }
+  if(CUR!==my)return;
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
 }
 stage.addEventListener('pointerdown',prime);
@@ -918,6 +934,17 @@ function goFS(){try{const r=(de.requestFullscreen||de.webkitRequestFullscreen).c
 fsBtn.onclick=e=>{e.stopPropagation();if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFS()};
 /* al girar el celular en horizontal, el primer toque abre la pantalla completa */
 addEventListener('pointerdown',e=>{if(canFS&&!fsOn()&&e.target!==fsBtn&&!e.target.closest('#fs')&&matchMedia('(orientation: landscape) and (max-height: 620px)').matches)goFS()},{capture:true,passive:true});
+/* deslizar hacia abajo (desde una zona sin bots) recarga la página, como en cualquier navegador */
+{const ptr=$('#ptr');let p0=null;
+  const off=()=>{ptr.style.transition='transform .25s,opacity .25s';ptr.style.transform='translateY(-60px)';ptr.style.opacity=0;ptr.classList.remove('ready')};
+  stage.addEventListener('pointerdown',e=>{p0=e.target.closest('.bot,button,#modo')?null:{x:e.clientX,y:e.clientY,id:e.pointerId}},{capture:true});
+  addEventListener('pointermove',e=>{if(!p0||e.pointerId!==p0.id||drag&&drag.moved)return;const dy=e.clientY-p0.y,dx=Math.abs(e.clientX-p0.x);
+    if(dy<12||dx>dy*.8){if(dx>40&&dx>dy)p0=null;return}
+    const k=Math.min(1,dy/130);ptr.style.transition='none';ptr.style.opacity=Math.min(1,dy/60);
+    ptr.style.transform=`translateY(${-60+Math.min(dy*.6,110)}px) rotate(${dy*2}deg)`;ptr.classList.toggle('ready',k>=1)});
+  const up=e=>{if(!p0||e.pointerId!==p0.id)return;const ok=ptr.classList.contains('ready');p0=null;
+    if(ok){ptr.classList.add('go');ptr.style.transform='translateY(50px)';setTimeout(()=>location.reload(),250)}else off()};
+  addEventListener('pointerup',up);addEventListener('pointercancel',()=>{p0=null;off()})}
 /* la pantalla no se apaga mientras se usa */
 let wake=null;async function keepAwake(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&primed){keepAwake();if(actx&&actx.state!=='running')actx.resume().catch(()=>{})}});
@@ -925,8 +952,8 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
 /* el micrófono cuenta qué pasa: te escucha, piensa o te toca responder */
 const micl=$('#micl');setInterval(()=>{const think=!listening&&busy&&(WAIT||BOTS.some(b=>b.state==='think'));
   mic.classList.toggle('think',think);
-  const t=listening?'TE ESCUCHO':think?'PENSANDO':mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
-  if(micl.textContent!==t)micl.textContent=t;micl.classList.toggle('on',!!t);micl.classList.toggle('think',think)},150);
+  const t=listening?'TE ESCUCHO':think?'PENSANDO':busy&&BOTS.some(b=>b.state==='talk')?'TOCA PARA INTERRUMPIR':mic.classList.contains('ask')&&!busy?'TE TOCA · RESPONDE 👂':'';
+  if(micl.textContent!==t)micl.textContent=t;micl.classList.toggle('on',!!t);micl.classList.toggle('think',think||(busy&&!listening))},150);
 /* solo se muestran avisos importantes, no el estado de cada bot */
 new MutationObserver(()=>status.classList.toggle('warn',/no |sin permiso|demasiadas|no se pudo|no permite/i.test(status.textContent))).observe(status,{childList:true,characterData:true,subtree:true});
 
@@ -953,7 +980,7 @@ function wireDict(d){
   d.onState(({state})=>{if(state==='listening')listenUI(true);else if(state==='idle'){listenUI(false);flush()}});
 }
 mic.onclick=()=>{
-  if(busy){if(HFon)hfOff();return}
+  if(busy){interrupt();if(HF){HFon=true;quiet=0;hfUI()}listenStart();return}
   if(listening){hfOff();if(dict)dict.stop().catch(()=>{});else if(rec)rec.stop();return}
   if(HF){HFon=true;quiet=0;hfUI()}
   listenStart()};

@@ -121,7 +121,7 @@ function nubiReply(raw) {
 
 
 /* ---------------- Clases en la pizarra ---------------- */
-// Chispa y Lumo explican (Nubi remata con una cara, un gesto y un dibujito) y la pizarra
+// Chispa y Lumo explican (Nubi solo mira, sin pasos) y la pizarra
 // dibuja, paso a paso, lo que cada uno va diciendo.
 const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto', 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
@@ -138,7 +138,7 @@ const LESSON_SCHEMA = {
         type: 'object', additionalProperties: false,
         required: ['bot', 'dice', 'gesto', 'cara', 'limpiar', 'nueva_fila', 'dibujo'],
         properties: {
-          bot: { type: 'string', enum: ['chispa', 'lumo', 'nubi'] },
+          bot: { type: 'string', enum: ['chispa', 'lumo'] },
           dice: { type: 'string' },
           gesto: { type: 'string', enum: LESSON_GESTURES },
           cara: { type: 'string', enum: ['normal', ...FACES] },
@@ -178,7 +178,7 @@ const LESSON_SCHEMA = {
 const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican temas de matemáticas y finanzas a una persona que acaba de terminar el bachillerato (unos 17 o 18 años). Hablan español colombiano neutro, con «tú».
 - Chispa: enérgico y alegre; aporta ejemplos de la vida diaria.
 - Lumo: curioso, con gafas; explica la idea principal con claridad y precisión.
-- Nubi: el tierno e inocente del grupo. NUNCA habla ni hace sonidos: solo caras, movimientos y dibujitos. No explica: remata con algo tierno, divertido e inesperado.
+- Nubi: el tierno e inocente del grupo. NUNCA habla ni hace sonidos. En las clases solo mira y reacciona con su cara; no tiene pasos.
 
 Cómo explican:
 - Claro y concreto, para alguien que terminó el colegio: puedes usar los términos correctos (interés compuesto, tasa, porcentaje, inflación, presupuesto, ecuación, función…) siempre que expliques qué significan.
@@ -188,7 +188,7 @@ Cómo explican:
 
 El guion:
 - De 3 a 6 pasos. Chispa y Lumo se reparten la explicación.
-- Nubi tiene UN paso, normalmente el último (el remate): «dice» son solo 1 a 3 emojis (lo que aparece en su burbuja), sin ninguna palabra ni sonido; «cara» y «gesto» muy expresivos (usa sus gestos: esconderse, temblar, aplaudir, abrazar, rebotar, desmayarse, estirarse, asomarse, mecerse); y en «dibujo» un icono con un emoji inesperado y tierno relacionado con el tema (por ejemplo, en interés compuesto, una bola de nieve ☃️ que crece; en presupuesto, un cerdito 🐷 haciendo dieta). Cuando la persona acierta, Nubi celebra con su cara, un gesto y emojis.
+- Nubi NO tiene pasos en las clases: todos los pasos son de Chispa o de Lumo, en una secuencia lógica que lleva directo a la pregunta final. No agregues remates, chistes ni datos sueltos al final de la explicación.
 - «cara»: la expresión del bot mientras habla; para Chispa y Lumo casi siempre «normal».
 - «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
@@ -217,6 +217,8 @@ const BOT_IDS = { chispa: 'b1', lumo: 'b2', nubi: 'b3' };
 
 function cleanStep(p) {
   if (!p || typeof p !== 'object') return null;
+  // En las clases Nubi no tiene pasos: un remate en la pizarra rompe la secuencia de la explicación
+  if (/^(b3|nubi)$/i.test(String(p.bot || '').trim())) return null;
   {
     const dibujo = (Array.isArray(p.dibujo) ? p.dibujo : []).slice(0, 4).map(d => {
       if (!DRAW_TYPES.includes(d.tipo)) return null;
