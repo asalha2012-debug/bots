@@ -84,9 +84,15 @@ async function chat(botId, history, group) {
 const DRAW_TYPES = ['icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto'];
 const LESSON_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['titulo', 'pasos'],
+  type: 'object', additionalProperties: false,
+  required: ['titulo', 'entendio', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado'],
   properties: {
     titulo: { type: 'string' },
+    entendio: { type: 'boolean' },
+    cambio_de_tema: { type: 'boolean' },
+    pregunta: { type: 'string' },
+    bot_pregunta: { type: 'string', enum: ['chispa', 'lumo', 'nubi'] },
+    esperado: { type: 'string' },
     pasos: {
       type: 'array',
       items: {
@@ -126,37 +132,46 @@ const LESSON_SCHEMA = {
   },
 };
 
-const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican matemáticas y finanzas a un niño de primaria (6 a 9 años). Hablan español colombiano neutro, con «tú».
-- Chispa: enérgico y alegre; pone ejemplos divertidos.
-- Lumo: curioso, con gafas; explica la idea principal con claridad.
-- Nubi: tranquilo y cariñoso; resume y da ánimo.
+const LESSON_SYSTEM = `Eres el guionista de Chispa, Lumo y Nubi, tres bots que viven en una pantalla y explican temas de matemáticas y finanzas a una persona que acaba de terminar el bachillerato (unos 17 o 18 años). Hablan español colombiano neutro, con «tú».
+- Chispa: enérgico y alegre; aporta ejemplos de la vida diaria.
+- Lumo: curioso, con gafas; explica la idea principal con claridad y precisión.
+- Nubi: tranquilo y cálido; resume y da confianza.
 
 Cómo explican:
-- Siempre muy básico, como para un niño pequeño: palabras sencillas, frases cortas, cosas cotidianas (dulces, frutas, juguetes, monedas, una alcancía, la tienda del barrio).
-- Números pequeños y redondos. Si hay dinero, en pesos colombianos y cantidades sencillas (por ejemplo $500, $1.000, $2.000).
-- Nada de términos técnicos; si uno es inevitable, explícalo con un ejemplo.
-- Si el tema no es de matemáticas ni de finanzas, explícalo igual de sencillo y, si se puede, con un ejemplo de números o de dinero.
+- Claro y concreto, para alguien que terminó el colegio: puedes usar los términos correctos (interés compuesto, tasa, porcentaje, inflación, presupuesto, ecuación, función…) siempre que expliques qué significan.
+- Siempre con ejemplos prácticos de la vida real de un joven en Colombia: el primer sueldo, una tarjeta de crédito, un crédito de estudio, un CDT, ahorrar para un celular, dividir la cuenta con amigos, descuentos en una tienda.
+- Cifras realistas en pesos colombianos (por ejemplo un salario de $1.400.000, un celular de $900.000, un interés del 2 % mensual). Haz bien las cuentas.
+- Si el tema no es de matemáticas ni de finanzas, explícalo igual de claro y, si se puede, con un ejemplo con números o dinero.
 
 El guion:
-- De 3 a 6 pasos. Los tres bots se reparten los pasos y cada uno habla al menos una vez; normalmente empieza Lumo, Chispa pone el ejemplo y Nubi cierra con un resumen cariñoso.
-- «dice»: una sola frase de máximo 18 palabras, para decir en voz alta (sin emojis, sin símbolos raros; escribe los números como se dicen o con cifras simples).
-- «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase, y que muestran exactamente lo que se dice. Tipos:
-  · icono: un emoji con «cantidad» (1 a 10) para contar cosas, y una «etiqueta» corta opcional.
-  · texto: algo corto y grande en «texto» (máximo 14 caracteres), como «3 + 2 = 5», «$1.000» o «¡Ahorra!».
-  · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional (por ejemplo «+2» o «cada semana»).
-  · barras: comparar cantidades; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
-  · torta: partes de un todo (por ejemplo cómo se reparte el dinero); «datos» con 2 a 4 partes.
-  · fraccion: una pizza partida; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
-- Los elementos de los pasos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y unos 4 elementos por fila).
+- De 3 a 6 pasos. Los tres bots se reparten los pasos y cada uno habla al menos una vez.
+- «dice»: una sola frase de máximo 25 palabras, para decir en voz alta (sin emojis ni símbolos raros; los números como se dicen o con cifras simples).
+- «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
+  · icono: un emoji con «cantidad» (1 a 10) y una «etiqueta» corta opcional.
+  · texto: algo corto y grande en «texto» (máximo 16 caracteres), como «2 % mensual», «$1.400.000» o «x + 5 = 12».
+  · flecha: una flecha hacia el siguiente elemento, con «etiqueta» corta opcional (por ejemplo «+10 %» o «cada mes»).
+  · barras: comparar cantidades o mostrar cómo crecen en el tiempo; «datos» con 2 a 5 barras {etiqueta, valor, emoji opcional}.
+  · torta: partes de un todo (por ejemplo un presupuesto); «datos» con 2 a 4 partes.
+  · fraccion: un círculo partido; «numerador» y «denominador» (2 a 8) y «emoji» opcional.
+- Los elementos se van sumando en la pizarra, en la misma fila, de izquierda a derecha. Usa «nueva_fila» para empezar debajo y «limpiar» para borrar la pizarra antes de dibujar (máximo 2 filas y unos 4 elementos por fila).
 - «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
-- «titulo»: el tema en 2 a 4 palabras.`;
+- «titulo»: el tema en 2 a 4 palabras.
+
+Comprobar que entendió:
+- Al final, uno de los bots («bot_pregunta») hace UNA «pregunta» corta para comprobar que la persona entendió: un mini ejercicio o un caso práctico con números sencillos que se pueda responder en voz alta (máximo 30 palabras). No la incluyas en los pasos: va solo en «pregunta».
+- En «esperado» escribe la respuesta correcta y el razonamiento en una frase (la persona no la ve).
+- Cuando se te dé la respuesta de la persona a una pregunta anterior:
+  · Si es correcta o demuestra que entendió: «entendio» = true; 1 o 2 pasos que la feliciten y refuercen la idea (gesto «celebrar»); «pregunta» vacía.
+  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, más paso a paso, sin repetir lo anterior), con 3 a 5 pasos; el primero con «limpiar» = true; y termina con una pregunta NUEVA y distinta.
+  · Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
+- En una explicación nueva: «entendio» = false y «cambio_de_tema» = false.`;
 
 const clampN = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
 const str = (v, n) => (typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, n) : '');
 const BOT_IDS = { chispa: 'b1', lumo: 'b2', nubi: 'b3' };
 
 function cleanLesson(L) {
-  if (!L || !Array.isArray(L.pasos)) return null;
+  if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
   const pasos = L.pasos.slice(0, 7).map(p => {
     const dibujo = (Array.isArray(p.dibujo) ? p.dibujo : []).slice(0, 4).map(d => {
       if (!DRAW_TYPES.includes(d.tipo)) return null;
@@ -178,10 +193,16 @@ function cleanLesson(L) {
       limpiar: !!p.limpiar, nueva_fila: !!p.nueva_fila, dibujo,
     };
   }).filter(p => p.dice);
-  return pasos.length ? { titulo: str(L.titulo, 40), pasos } : null;
+  const out = {
+    titulo: str(L.titulo, 40), pasos, entendio: !!L.entendio, cambio_de_tema: !!L.cambio_de_tema,
+    pregunta: L.entendio ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
+    bot_pregunta: BOT_IDS[L.bot_pregunta] || 'b2', esperado: str(L.esperado, 400),
+  };
+  if (out.cambio_de_tema) return out;
+  return pasos.length || out.pregunta ? out : null;
 }
 
-async function lesson(firstBot, history, question) {
+async function lesson(firstBot, history, question, ctx) {
   const convo = history.slice(-8).map(l => `${String(l.who).slice(0, 20)}: ${String(l.t).slice(0, 300)}`).join('\n');
   const first = BOTS[firstBot]?.name || 'Lumo';
   const params = {
@@ -191,7 +212,9 @@ async function lesson(firstBot, history, question) {
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     system: LESSON_SYSTEM,
-    messages: [{ role: 'user', content: `Conversación reciente:\n${convo}\n\nEl niño pregunta: «${String(question).slice(0, 400)}»\nEmpieza ${first}. Escribe el guion de la explicación.` }],
+    messages: [{ role: 'user', content: ctx && ctx.pregunta
+      ? `Conversación reciente:\n${convo}\n\nEstaban explicando «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de comprobación (intento ${clampN(ctx.intento, 1, 20, 1)}): «${str(ctx.pregunta, 260)}»\nRespuesta correcta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEvalúa la respuesta y escribe el guion siguiente.`
+      : `Conversación reciente:\n${convo}\n\nLa persona pregunta: «${String(question).slice(0, 400)}»\nEmpieza ${first}. Escribe el guion de la explicación.` }],
   };
   let msg;
   try {
@@ -200,7 +223,7 @@ async function lesson(firstBot, history, question) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}]}';
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "entendio": false, "cambio_de_tema": false, "pregunta": "...", "bot_pregunta": "nubi", "esperado": "...", "pasos": [{"bot": "lumo", "dice": "...", "gesto": "senalar", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}]}';
     msg = await claude.beta.messages.create(params);
   }
   if (msg.stop_reason === 'refusal') return null;
@@ -299,7 +322,7 @@ http.createServer(async (req, res) => {
       if (url.pathname === '/api/lesson') {
         if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
         try {
-          const L = await lesson(body.bot, Array.isArray(body.history) ? body.history : [], body.text || '');
+          const L = await lesson(body.bot, Array.isArray(body.history) ? body.history : [], body.text || '', body.ctx && typeof body.ctx === 'object' ? body.ctx : null);
           return L ? send(res, 200, L) : send(res, 502, { error: 'No se pudo preparar la clase' });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });

@@ -94,6 +94,10 @@ h1{margin:0;line-height:0}h1 img{height:var(--logo);width:auto;display:block}
 #mic.on{background:var(--cy);color:#2a1450}
 #mic.on::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--cy);animation:pulse 1.2s infinite}
 @keyframes pulse{to{inset:-18px;opacity:0}}
+#mic.ask:not(.on)::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid #ffb020;animation:pulse 1.4s infinite}
+#mic.ask:not(.on){box-shadow:0 0 0 4px rgba(255,176,32,.35)}
+#board .q{display:block;max-width:520px;white-space:normal;text-align:center;font-weight:700;font-size:20px;line-height:1.3;color:#5a2a9b;background:#fff8e6;border:3px solid #ffb020;border-radius:18px;padding:12px 18px;animation:pop .45s both}
+#board .q small{display:block;margin-top:6px;font-size:13px;font-weight:600;color:#9a7a2a}
 #fs{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--pur);display:grid;place-items:center;flex:none}
 #fs svg{width:20px;height:20px}#fs[hidden]{display:none}
 #status{position:absolute;top:calc(var(--top) + 70px);right:max(14px,env(safe-area-inset-right));z-index:1600;font-size:12px;color:var(--mute);text-align:right;max-width:min(60vw,320px);display:none}
@@ -601,7 +605,7 @@ function elHTML(d){const lbl=d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</d
       return`<div class="el ico"><div class="ems" style="grid-template-columns:repeat(${cols},auto)">${Array.from({length:n},(_,i)=>`<span style="animation-delay:${.15+i*.2}s">${escH(d.emoji)}</span>`).join('')}</div>${n>1?`<b class="cnt" style="animation-delay:${.3+n*.2}s">${n}</b>`:''}${lbl}</div>`}
     case'texto':return`<div class="el txt">${escH(d.texto).replace(/([=+\-×x÷%$]|\d+)/g,'<b>$1</b>')}</div>`;
     case'flecha':return`<div class="el arr">${d.etiqueta?`<div class="lbl">${escH(d.etiqueta)}</div>`:''}<svg viewBox="0 0 92 46"><path d="M6 23H82M66 9l16 14-16 14"/></svg></div>`;
-    case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=46,gap=18,Hh=130,Wd=D.length*(bw2+gap);
+    case'barras':{const D=d.datos,mx=Math.max(...D.map(x=>x.valor),1),bw2=Math.max(46,...D.map(x=>fmtN(x.valor).length*8.2+6)),gap=18,Hh=130,Wd=D.length*(bw2+gap);
       return`<div class="el chart"><svg width="${Wd}" height="${Hh+44}" viewBox="0 0 ${Wd} ${Hh+44}">${D.map((x,i)=>{const h=Math.max(4,x.valor/mx*Hh),X=i*(bw2+gap)+gap/2;
         return`<rect class="bar" x="${X}" y="${Hh-h+20}" width="${bw2}" height="${h}" rx="10" fill="${PAL[i%PAL.length]}" style="animation-delay:${.2+i*.25}s"/><text class="v" x="${X+bw2/2}" y="${Hh-h+12}" style="animation-delay:${.5+i*.25}s">${escH(fmtN(x.valor))}</text><text x="${X+bw2/2}" y="${Hh+40}">${escH((x.emoji?x.emoji+' ':'')+x.etiqueta)}</text>`}).join('')}</svg>${lbl}</div>`}
     case'torta':{const D=d.datos,tot=D.reduce((t,x)=>t+x.valor,0)||1;let a0=-Math.PI/2;
@@ -629,15 +633,19 @@ function arrange(){clearTimeout(boardT);if(!boardSide()){ZONE=null;return}
   let x=ZONE.lo+Math.max(0,(ZONE.hi-ZONE.lo-tot)/2);
   for(const b of arr){x+=halfW(b);if(b.swap){b.swap.swap=null;b.swap=null}b.tx=x;b.ty=floorY();if(b.state==='idle'||b.state==='walk'){b.state='walk';b.rush=true}b.until=performance.now()+9e4;x+=halfW(b)+12}}
 const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|se (hace|calcula|suma|resta|multiplica|divide|ahorra)|ahorr\w*|invert\w*|invier\w*|sumo|resto|multiplico|divido)|por que|cuant[oa]s? (es|son)|ayudame a entender|no entiendo)\b|\d+\s*(\+|-|x|\*|\/|por|mas|menos|entre|dividido)\s*\d+/;
-async function runLesson(text,first){
+let LCTX=null;   /* clase en curso: pregunta pendiente para verificar si entendió */
+async function runLesson(text,first,ctx){
   for(const b of BOTS){if(b.state!=='drag'){bubble(b,'…')}}
   arrange();
   let L=null;
-  try{const r=await fetch('api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:first.id,history:transcript.slice(-8),text})});
+  try{const r=await fetch('api/lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:first.id,history:transcript.slice(-8),text,ctx:ctx?{titulo:ctx.titulo,resumen:ctx.resumen,pregunta:ctx.pregunta,esperado:ctx.esperado,intento:ctx.intento}:undefined})});
     if(r.ok)L=await r.json();else if(r.status===429)status.textContent='Demasiadas preguntas seguidas; espera un momento.'}catch(e){}
   for(const b of BOTS)bubble(b,null);
-  if(!L||!L.pasos||!L.pasos.length){ZONE=null;return false}
-  boardShow(L.titulo);
+  if(ctx&&L&&L.cambio_de_tema){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null;return false}
+  if(!L||(!(L.pasos&&L.pasos.length)&&!L.pregunta)){if(!ctx)ZONE=null;return false}
+  L.pasos=L.pasos||[];
+  if(!ctx||!board.classList.contains('on'))boardShow(L.titulo||(ctx&&ctx.titulo));
+  else{bi.querySelectorAll('.qrow').forEach(r=>r.remove());if(L.titulo)bt.textContent='📚 '+L.titulo;arrange()}
   const P=L.pasos.map(p=>({...p,b:BOTS.find(x=>x.id===p.bot)||first}));
   if(P[0])preload(P[0].b,P[0].dice);
   for(let k=0;k<P.length;k++){const p=P[k];
@@ -650,13 +658,29 @@ async function runLesson(text,first){
     await new Promise(z=>setTimeout(z,220));
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
-  boardHide(22000);return true}
+  const said=P.map(p=>p.b.name+': '+p.dice);
+  if(L.pregunta&&!L.entendio){
+    const qb=BOTS.find(x=>x.id===L.bot_pregunta)||P[P.length-1]&&P[P.length-1].b||first;
+    const r=document.createElement('div');r.className='brow qrow';
+    r.innerHTML=`<div class="el q">❓ ${escH(L.pregunta)}<small>Responde con el micrófono 🎤</small></div>`;
+    log(qb.name,L.pregunta);
+    for(let t=0;t<40&&qb.state==='walk';t++)await new Promise(z=>setTimeout(z,80));
+    setTimeout(()=>{bi.append(r);fitBoard()},300);
+    await say(qb,L.pregunta,'pensar');
+    LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
+      pregunta:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now()};
+    mic.classList.add('ask');clearTimeout(boardT);
+    for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
+    return true}
+  LCTX=null;mic.classList.remove('ask');
+  boardHide(15000);return true}
 layoutBoard();
 
 async function handle(text){
   text=text.trim();if(!text||busy)return;
   busy=true;$('#hint').style.opacity=0;
-  if(board.classList.contains('on'))boardHide(0);
+  if(LCTX&&Date.now()-LCTX.t>6*60e3){LCTX=null;mic.classList.remove('ask')}
+  if(board.classList.contains('on')&&!LCTX)boardHide(0);
   log('Tú',text);
   const n=norm(text);let targets;
   const named=BOTS.map(b=>({b,i:n.search(ALIAS[b.id])})).filter(x=>x.i>=0).sort((x,y)=>x.i-y.i).map(x=>x.b);
@@ -664,6 +688,8 @@ async function handle(text){
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
   /* preguntas para aprender: los tres explican con la pizarra */
+  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){busy=false;return}
+    if(LCTX===c){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null}}
   if(SRV.chat&&LESSON.test(n)){if(await runLesson(text,named[0]||BOTS[1])){busy=false;return}}
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
   const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
