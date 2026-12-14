@@ -790,7 +790,7 @@ async function SAY(b,r,act,grp,face,emo){
   else if(act==='acercarse'&&!reduce){rndTarget(b,true);b.state='walk';const t0=performance.now();
     while(b.state==='walk'&&performance.now()-t0<2600)await new Promise(z=>setTimeout(z,60))}
   b.pend=act&&ACTS[act]?act:null;b.act=null;
-  b.state='talk';chipState(b,'hablando');status.textContent=`${b.name} está hablando`;bubble(b,null);
+  b.state='talk';if(!b.mute){chipState(b,'hablando');status.textContent=`${b.name} está hablando`}bubble(b,null);   /* Momo no habla: no se anuncia */
   if(fk)setFace(b,fk,9000);
   if(b.mute&&emo){b.bub.classList.add('pict');bubble(b,emo)}
   if(b.mute){status.textContent='';b.act={k:act&&ACTS[act]?act:'rebotar',t0:performance.now(),keep:1};b.pend=null;
@@ -948,7 +948,7 @@ const LESSON=/\b(explic\w*|ensen\w*|que (es|son|significa\w*)|como (funciona\w*|
 const ASKQ=/\b(que|como|cuanto|cuanta|cuantos|cuantas|cual|cuales|por que|para que|donde|cuando|quien|conviene|deberia|debo|vale la pena|se puede|diferencia|significa)\b/;
 const PERSONAL=/\b(como (estas|esta|estan|te va|les va|te sientes|amaneciste|te llamas|se llaman|vas|andas)|que (tal|haces|hacen|mas|cuentas|hubo|onda|chistoso|bien|bueno|chevere|bacano|lindo|linda|rico|pena|risa|miedo|bonito|bonita|gracioso)|quien eres|quienes son|tu nombre|te gusta|les gusta|cuantos anos|donde vives|eres (un|una)|chiste)\b/;
 const isLesson=n=>LESSON.test(n)||(ASKQ.test(n)&&!PERSONAL.test(n)&&!SOCIAL.test(n)&&n.split(/\s+/).length>=3);
-let LCTX=null,WAIT=false;   /* clase en curso: pregunta pendiente para verificar si entendió */
+let LCTX=null,WAIT=false,ASKNOW=false,TALK=null;   /* clase en curso: pregunta pendiente para verificar si entendió */
 /* La clase llega por partes (una línea JSON por paso): el primer bot empieza a hablar en cuanto su paso está listo,
    mientras Claude sigue escribiendo los demás. */
 function lessonStream(body,first){
@@ -956,9 +956,9 @@ function lessonStream(body,first){
   const poke=()=>{if(wake){const w=wake;wake=null;w()}};
   const add=o=>{
     if(o.type==='meta'){if(o.titulo)st.titulo=o.titulo;if(o.cambio_de_tema)st.cambio=true;if(o.entendio)st.entendio=true}
-    else if(o.type==='paso'&&o.paso&&o.paso.bot!=='b3'){st.got=1;const b=BOTS.find(x=>x.id===o.paso.bot)||first;preload(b,o.paso.dice);q.push(o.paso)}
+    else if(o.type==='paso'&&o.paso&&o.paso.bot!=='b3'){st.got=1;preload(first,o.paso.dice);q.push(o.paso)}   /* toda la clase la dice UN bot */
     else if(o.type==='fin'&&o.lesson){if(!st.got)(o.lesson.pasos||[]).forEach(p=>add({type:'paso',paso:p}));st.fin=o.lesson;if(o.lesson.titulo)st.titulo=o.lesson.titulo;if(o.lesson.cambio_de_tema)st.cambio=true;
-      if(o.lesson.pregunta&&!o.lesson.entendio)preload(BOTS.find(x=>x.id===o.lesson.bot_pregunta)||first,o.lesson.pregunta)}
+      if(o.lesson.pregunta&&!o.lesson.entendio)preload(first,o.lesson.pregunta)}
     else if(o.type==='error')st.status=o.status||502;
     poke()};
   (async()=>{try{
@@ -986,31 +986,44 @@ async function runLesson(text,first,ctx){
   if(!ctx||!board.classList.contains('on'))boardShow(S.titulo||(ctx&&ctx.titulo));
   else{if(S.titulo)bt.textContent=S.titulo;arrange()}
   const P=[];let party=false;
-  for(;p;p=await S.next()){if(ctx&&!party&&(S.entendio||S.fin&&S.fin.entendio)){party=true;p._party=1}p={...p,b:BOTS.find(x=>x.id===p.bot)||first};P.push(p);if(CUR!==my)return true;
+  for(;p;p=await S.next()){if(ctx&&!party&&(S.entendio||S.fin&&S.fin.entendio)){party=true;p._party=1}
+    const pb=BOTS.find(x=>x.id===p.bot);p={...p,b:pb&&pb.mute?pb:first};P.push(p);if(CUR!==my)return true;   /* UN solo bot explica toda la clase */
     if(S.titulo&&bt.textContent!==S.titulo)bt.textContent=S.titulo;
     p._i=P.length-1;p._n=P.length+(S.done?0:1)+(S.done&&!(S.fin&&S.fin.pregunta&&!S.fin.entendio)?0:1);
     log(p.b.name,p.dice);
-    for(let t=0;t<40&&p.b.state==='walk';t++)await new Promise(z=>setTimeout(z,80));   /* llega a su sitio antes de hablar */
+    if(P.length>1)await new Promise(z=>setTimeout(z,220));   /* pausita entre pasos (nunca después del último: el micrófono se abre ya) */
+    if(CUR!==my)return true;
+    if(p.b.state==='walk')p.b.tgo=true;   /* habla mientras llega a su sitio (sin esperar) */
     let drawn=false;const draw=()=>{if(!drawn){drawn=true;boardStep(p)}};
     const w=setInterval(()=>{if(p.b.sp&&p.b.sp.on){clearInterval(w);draw()}},40),w2=setTimeout(draw,2500);
-    if(p.b.mute)draw();
-    await say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,p.b.mute?(p.dice||''):'');clearInterval(w);clearTimeout(w2);draw();
-    await new Promise(z=>setTimeout(z,220));
+    if(p.b.mute){draw();clearInterval(w);clearTimeout(w2);say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,p.dice||'');continue}   /* Momo: en paralelo, nadie lo espera */
+    await say(p.b,p.dice,p.gesto,false,p.cara!=='normal'?p.cara:null,'');clearInterval(w);clearTimeout(w2);draw();
+    if(p.b.state==='idle'&&Math.hypot(p.b.tx-p.b.x,p.b.ty-p.b.y)>3){p.b.state='walk';p.b.rush=true}   /* termina de llegar */
   }
   for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
   if(CUR!==my)return true;
   const L=S.fin||{titulo:S.titulo,pregunta:'',entendio:false};
   const said=P.map(p=>p.b.name+': '+p.dice);
+  /* si la última frase ya le pasó el turno a la persona (una pregunta, «dime»…), no se agrega otra: el micrófono se abre ya */
+  const lastT=(P.filter(p=>!p.b.mute).pop()||{}).dice||'';
+  const handed=/\?\s*[!.…]*\s*$|\b(dilo|dime|responde|contesta|repite|calcula)\b.{0,12}$|\b(ahora|te toca a)\s+t[uú]\b|\btu turno\b/i.test(lastT);
+  const extra=/^[¡!\s]*(y\s+)?(ahora\s+)?(dilo|di|dime|responde|contesta|te toca|tu turno|repite)\b/i.test(L.pregunta||'')&&!/\?/.test(L.pregunta||'');
+  if(L.pregunta&&!L.entendio&&(handed||extra)){
+    LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
+      pregunta:handed?lastT:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now(),bot:first};
+    mic.classList.add('ask');clearTimeout(boardT);ASKNOW=true;
+    for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
+    return true}
   if(L.pregunta&&!L.entendio){
-    const qb=BOTS.find(x=>x.id===L.bot_pregunta)||P[P.length-1]&&P[P.length-1].b||first;
+    const qb=first;   /* pregunta el mismo bot que explicó: luego le toca a la persona */
     const qt=L.titulo||(ctx&&ctx.titulo)||'';
     log(qb.name,L.pregunta);
-    for(let t=0;t<40&&qb.state==='walk';t++)await new Promise(z=>setTimeout(z,80));
+    if(qb.state==='walk')qb.tgo=true;
     setTimeout(()=>{bt.textContent=(qt?qt+' · ':'')+'Pregunta';dots(P.length,P.length+1);slide(`<div class="q">${hiNum(L.pregunta)}</div>`,qb)},300);
     await say(qb,L.pregunta,'pensar');if(CUR!==my)return true;
     LCTX={titulo:L.titulo||(ctx&&ctx.titulo)||'',resumen:((ctx&&ctx.resumen)||[]).concat(said).slice(-12),
-      pregunta:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now()};
-    mic.classList.add('ask');clearTimeout(boardT);
+      pregunta:L.pregunta,esperado:L.esperado||'',intento:ctx?ctx.intento+1:1,t:Date.now(),bot:first};
+    mic.classList.add('ask');clearTimeout(boardT);ASKNOW=true;   /* su pregunta abre el micrófono */
     for(const b of BOTS)if(b.state==='idle')b.until=performance.now()+9e4;
     return true}
   LCTX=null;mic.classList.remove('ask');
@@ -1029,7 +1042,7 @@ function interrupt(){CUR=null;busy=false;WAIT=false;
 function resetAll(){
   CUR=null;busy=false;LCTX=null;transcript.length=0;if(typeof hfOff==='function')hfOff();
   stopAudio();try{speechSynthesis.cancel()}catch(e){}
-  try{if(listening){if(typeof dict!=='undefined'&&dict)dict.stop().catch(()=>{});else if(typeof rec!=='undefined'&&rec)rec.abort()}}catch(e){}
+  try{if(listening||hearing){if(typeof dict!=='undefined'&&dict)dict.stop().catch(()=>{});else if(typeof earFin==='function'||earFin){LT++}}earStop()}catch(e){}
   for(const u of PRE.values())if(u.startsWith('blob:'))URL.revokeObjectURL(u);PRE.clear();
   clearTimeout(boardT);board.classList.remove('on');bi.innerHTML='';bt.textContent='';dots(0,0);ZONE=null;mic.classList.remove('ask');
   const now=performance.now();
@@ -1053,17 +1066,25 @@ async function handle(text){
   if(/\b(todos|todas|los tres|ustedes)\b/.test(n)||(group&&!named.length))targets=BOTS.slice();
   else if(named.length){targets=named;if(group)setGroup(false);select(BOTS.indexOf(named[0]))}
   else targets=[BOTS[sel]];
+  /* REGLA: entre dos turnos de la persona habla UN solo bot (Pipo → tú, Niko → tú; nunca Pipo → Niko → tú).
+     Si no se nombra a nadie, Pipo y Niko se turnan. Momo reacciona en paralelo y nadie lo espera. */
+  const speaker=named.find(x=>!x.mute)||(named.length&&named.every(x=>x.mute)?named[0]:(TALK=TALK===BOTS[0]?BOTS[1]:BOTS[0]));
+  if(!speaker.mute)TALK=speaker;
+  const solo=[speaker];
   /* preguntas para aprender: los tres explican con la pizarra */
-  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,BOTS[1],c)){done();return}
+  const ended=()=>{done();if(ASKNOW){ASKNOW=false;if(CUR===my&&!HFon)setTimeout(()=>{if(!busy)listenStart()},0)}};
+  if(LCTX&&SRV.chat){const c=LCTX;if(await runLesson(text,c.bot||BOTS[1],c)){ended();return}
     if(LCTX===c){LCTX=null;mic.classList.remove('ask');board.classList.remove('on');ZONE=null}}
-  if(SRV.chat&&isLesson(n)){if(await runLesson(text,named[0]&&!named[0].mute?named[0]:BOTS[1])){done();return}}
+  if(SRV.chat&&isLesson(n)){if(await runLesson(text,speaker.mute?(TALK=TALK===BOTS[0]?BOTS[1]:BOTS[0]):speaker)){ended();return}}
+  if(!(targets.length>1&&SOCIAL.test(n)))targets=solo;   /* coro solo para saludos y risas; el resto lo contesta UN bot */
   /* saludos, despedidas, risas…: si es para el grupo, reaccionan casi a la vez */
   const together=targets.length>1&&SOCIAL.test(n)||(!named.length&&targets.length===1&&GREET.test(n)&&n.split(/\s+/).length<=5&&(targets=BOTS.slice()));
   if(together){
     for(const b of targets){if(b.swap){b.swap.swap=null;b.swap=null}b.state='think';bubble(b,'…')}
     const rs=await Promise.all(targets.map(b=>ask(b,()=>{},true)));if(CUR!==my)return;
     rs.forEach((r,k)=>log(targets[k].name,r.text));
-    await Promise.all(targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo))));
+    const ps=targets.map((b,k)=>new Promise(z=>setTimeout(z,k*260+Math.random()*160)).then(()=>say(b,rs[k].text,rs[k].act,true,rs[k].face,rs[k].emo)));
+    await Promise.all(ps.filter((_,k)=>!targets[k].mute));   /* a Momo no se le espera */
     if(CUR===my)status.textContent='';done();return}
   let next=null;
   for(let k=0;k<targets.length;k++){const b=targets[k];if(CUR!==my)return;
@@ -1074,8 +1095,9 @@ async function handle(text){
     next=k+1<targets.length?ask(targets[k+1],()=>{}):null;
     /* Momo, el tierno del grupo, casi siempre remata lo que dijeron los otros */
     const momo=BOTS.find(x=>x.mute),rem=!next&&momo&&!targets.includes(momo)&&SRV.chat&&Math.random()<.7?ask(momo,()=>{},'remate'):null;
+    /* Momo remata en paralelo: su reacción no bloquea el micrófono ni el turno de la persona */
+    if(rem)rem.then(x=>{if(CUR!==my||!x)return;log(momo.name,x.text);say(momo,x.text,x.act,false,x.face,x.emo)}).catch(()=>{});
     await say(b,r.text,r.act,false,r.face,r.emo);
-    if(rem){const x=await rem;if(CUR!==my)return;momo.state='think';await new Promise(z=>setTimeout(z,250));log(momo.name,x.text);await say(momo,x.text,x.act,false,x.face,x.emo)}
   }
   if(CUR!==my)return;
   if(/está hablando/.test(status.textContent))status.textContent='';busy=false;
@@ -1117,6 +1139,59 @@ new MutationObserver(()=>status.classList.toggle('warn',/no |sin permiso|demasia
 
 /* ---------- voz del usuario ---------- */
 let buf='',sendT=0,rec=null;
+/* ---------- el oído: escuchar sin demoras ----------
+   · En computador, con el candado puesto, el reconocimiento queda encendido: cuando el bot calla ya está escuchando.
+     Solo cuenta lo que se dice DESPUÉS de que el bot calla (lo anterior es el eco de su voz).
+   · En celulares se abre en el mismo instante en que el bot termina (con el micrófono abierto mientras suena la voz,
+     esos aparatos bajan el volumen o cambian la salida del audio).
+   · Se da la frase por terminada con una pausa corta: 1,1 s tras un resultado final, 2 s tras uno parcial. */
+const DESK=!/Android|iPhone|iPad|iPod|Mobile|CrKey|SMART-TV|SmartTV|Tizen|Web0S|webOS|AFT|BRAVIA/i.test(navigator.userAgent);
+const ECHO_MS=450,HEAR_MS=12000;
+let EAR=null,NOSR=false,lastRaw='',LT=0,earFin=null,hearing=false;
+function earStart(keep){
+  if(EAR&&EAR.on){if(keep)EAR.keep=true;return EAR}
+  if(!SR||NOSR)return null;
+  const E={on:true,keep:!!keep,res:null,sink:null,ready:false,fails:0};
+  const go=()=>{const r=new SR(),t0=performance.now();E.r=r;r.lang=/^es/i.test(navigator.language)?navigator.language:'es-ES';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
+    r.onaudiostart=()=>{E.ready=true;if(E.sink)E.sink('ready')};
+    r.onresult=e=>{E.res=e.results;E.fails=0;if(E.sink)E.sink('res')};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){NOSR=true;hfOff();status.textContent='Sin permiso para el micrófono: actívalo en el navegador.'}};
+    /* el navegador corta el reconocimiento de vez en cuando: se vuelve a encender solo */
+    r.onend=()=>{E.ready=false;E.res=null;if(E.sink)E.sink('end');
+      if(performance.now()-t0<1500)E.fails++;
+      if(E.on&&!NOSR&&(E.keep||E.sink)&&E.fails<6){try{go()}catch(x){E.on=false}}else{E.on=false;if(EAR===E)EAR=null;if(E.sink)E.sink('dead')}};
+    r.start()};
+  try{go()}catch(x){return null}
+  EAR=E;return E}
+function earStop(){const E=EAR;EAR=null;if(!E)return;E.on=false;const s=E.sink;E.sink=null;
+  try{const r=E.r;r.onresult=r.onend=r.onerror=r.onaudiostart=null;r.abort()}catch(x){}if(s)s('dead')}
+/* escucha UNA frase y devuelve lo que entendió (en minúsculas y sin tildes; lastRaw guarda el texto tal cual) */
+function hearText(ms,test,final){return new Promise(res=>{
+  const tok=++LT;let done=false,txt='',raw='',endT=0,accA='',accB='',snap=[],rdy=0;const gate=performance.now();
+  const E=earStart(false);hearing=true;
+  const fin=()=>{if(done)return;done=true;clearTimeout(to);clearTimeout(endT);clearInterval(ck);clearTimeout(rdy);if(earFin===fin)earFin=null;
+    if(E){E.sink=null;if(!E.keep)earStop()}if(listening)listenUI(false);hearing=false;lastRaw=raw.trim();res(txt)};
+  earFin=fin;
+  const to=setTimeout(fin,ms),ck=setInterval(()=>{if(tok!==LT)fin()},100);
+  if(!E){fin();return}
+  const echo=E.keep&&E.res?ECHO_MS:0;   /* si ya estaba escuchando, lo primero es la cola de la voz del bot */
+  const take=()=>{snap=E.res?[...E.res].map(x=>x[0].transcript):[]};take();
+  const read=()=>{const R=E.res;let a='',b='';if(!R)return{a,b};
+    for(let i=0;i<R.length;i++){const x=R[i],t=x[0].transcript;
+      if(i<snap.length){if(t.length>snap[i].length&&t.startsWith(snap[i])){const s=t.slice(snap[i].length);a+=' '+s;b+=' '+s}continue}
+      for(const al of x)a+=' '+al.transcript;b+=' '+t}
+    return{a,b}};
+  if(E.ready)listenUI(true);else rdy=setTimeout(()=>{if(!done)listenUI(true)},1200);
+  E.sink=ev=>{if(done)return;
+    if(ev==='dead'){fin();return}
+    if(ev==='ready'){clearTimeout(rdy);listenUI(true);return}
+    if(ev==='end'){const r=read();accA+=r.a;accB+=r.b;snap=[];return}
+    if(performance.now()-gate<echo){take();return}
+    const r=read(),s=norm(accA+' '+r.a).replace(/\s+/g,' ').trim();if(!s)return;
+    txt=s;raw=(accB+' '+r.b).replace(/\s+/g,' ').trim();cap.textContent=raw;
+    if(test&&test(s)){fin();return}   /* ¡la respuesta esperada! sigue ya */
+    const R=E.res,last=R&&R.length&&R[R.length-1].isFinal;
+    clearTimeout(endT);endT=setTimeout(fin,final?(last?1100:2000):(last?650:1100))}})}   /* fin de la frase: una pausa corta */
 function listenUI(on){listening=on;mic.classList.toggle('on',on);mic.setAttribute('aria-label',on?'Dejar de escuchar':'Hablar por voz');
   const b=BOTS[sel];
   for(const x of(group?BOTS:[b]))if(x.state==='idle'||x.state==='walk'||x.state==='listen')x.state=on?'listen':'idle';
@@ -1126,9 +1201,10 @@ function flush(){clearTimeout(sendT);const t=buf.trim();buf='';if(t){quiet=0;han
    después de cada respuesta vuelve a escuchar solo. Un toque al micrófono lo desbloquea. */
 let HFon=false,quiet=0,calm=0,skipClick=false;
 const hfUI=()=>{mic.classList.toggle('hf',HFon);mic.setAttribute('aria-label',HFon?'Conversación continua: toca para quitarla':'Hablar por voz')};
-function hfOff(){HFon=false;quiet=0;hfUI()}
+function hfOff(){HFon=false;quiet=0;hfUI();if(EAR&&EAR.keep){EAR.keep=false;if(!EAR.sink)earStop()}}
 function hfLock(){HFon=true;quiet=0;hfUI();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
-  if(busy)interrupt();if(!listening)listenStart()}
+  if(DESK)earStart(true);   /* en computador el oído queda listo desde ya */
+  if(busy)interrupt();if(!listening&&!hearing)listenStart()}
 {const LK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const locks=[$('#lockA'),$('#lockB')];locks.forEach(l=>l.innerHTML=LK);
   /* el camino hasta cada candado, como en WhatsApp: una cápsula con flechitas que se va llenando de morado */
@@ -1165,8 +1241,8 @@ function hfLock(){HFon=true;quiet=0;hfUI();try{navigator.vibrate&&navigator.vibr
     if(was){skipClick=true;setTimeout(()=>skipClick=false,350);if(ok)hfLock()}};
   mic.addEventListener('pointerup',end);mic.addEventListener('pointercancel',end)}
 hfUI();
-setInterval(()=>{const calmNow=HFon&&!busy&&!listening&&!document.hidden&&!BOTS.some(b=>b.state==='talk'||b.state==='think');
-  if(!calmNow){calm=0;return}if(!calm)calm=Date.now();else if(Date.now()-calm>700){calm=0;listenStart()}},120);
+setInterval(()=>{const calmNow=HFon&&!busy&&!listening&&!hearing&&!document.hidden&&!BOTS.some(b=>!b.mute&&(b.state==='talk'||b.state==='think'));
+  if(calmNow)listenStart()},60);   /* con el candado, el micrófono se abre en el instante en que el bot calla */
 function wireDict(d){
   d.onPartial(({text})=>{clearTimeout(sendT);cap.textContent=(buf+' '+text).trim()});
   d.onFinal(({text})=>{buf=(buf+' '+text).trim();cap.textContent=buf;clearTimeout(sendT);sendT=setTimeout(()=>{d.stop().catch(()=>{})},1400)});
@@ -1175,21 +1251,20 @@ function wireDict(d){
 mic.onclick=()=>{
   if(skipClick)return;
   if(busy){interrupt();listenStart();return}
-  if(listening){hfOff();if(dict)dict.stop().catch(()=>{});else if(rec)rec.stop();return}
+  if(listening||hearing){hfOff();if(dict)dict.stop().catch(()=>{});else if(earFin)earFin();return}   /* tocar mientras escucha: envía lo dicho */
   if(HFon){hfOff();return}
   listenStart()};
-function listenStart(){
-  if(listening||busy)return;
+async function listenStart(){
+  if(listening||hearing||busy)return;
   try{stopAudio();if(tts)tts.stop();if('speechSynthesis'in window)speechSynthesis.cancel()}catch(e){}
   prime();
   if(dict){buf='';dict.start().catch(e=>{listenUI(false);
       hfOff();status.textContent=e&&e.code==='not_granted'?'Sin permiso para el micrófono: actívalo en el navegador.':'No se pudo abrir el micrófono. Inténtalo de nuevo.';if(e&&e.code==='not_granted')dict=null});
     listenUI(true);return}
-  if(SR){buf='';rec=new SR();rec.lang=/^es/i.test(navigator.language)?navigator.language:'es-ES';rec.interimResults=true;rec.continuous=false;
-    rec.onresult=e=>{let fin='',part='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript):(part+=r[0].transcript));buf=fin;cap.textContent=(fin+' '+part).trim()};
-    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')hfOff();status.textContent=e.error==='not-allowed'?'Sin permiso para el micrófono: actívalo en el navegador.':''};
-    rec.onend=()=>{listenUI(false);rec=null;flush()};
-    try{rec.start();listenUI(true)}catch(e){listenUI(false);hfOff()}return}
+  if(SR&&!NOSR){const t=await hearText(HEAR_MS,null,true);
+    if(t){quiet=0;handle(lastRaw||t)}else if(HFon&&++quiet>=3)hfOff();
+    return}
+  if(NOSR){hfOff();return}
   hfOff();status.textContent='Este navegador no permite usar el micrófono: abre la página en Chrome o Safari.';
 }
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/^(INPUT|BUTTON|SUMMARY)$/.test(document.activeElement.tagName)&&!e.repeat){e.preventDefault();mic.click()}});
