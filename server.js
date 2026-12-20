@@ -127,8 +127,7 @@ function momoReply(raw) {
 // dibuja, paso a paso, lo que cada uno va diciendo.
 const DRAW_TYPES = ['numero', 'ecuacion', 'comparar', 'puntos', 'curva', 'icono', 'texto', 'flecha', 'barras', 'torta', 'fraccion'];
 const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 'reir', 'saltar', 'quieto', 'esconderse', 'temblar', 'aplaudir', 'abrazar', 'rebotar', 'desmayarse', 'estirarse', 'asomarse', 'mecerse'];
-let ESCENAS_JS = null;
-const ESCENAS = ['ciudad', 'banco', 'supermercado', 'espacio', 'ninguna'];
+const ESCENAS = ['aurora', 'galaxia', 'nebulosa', 'luciernagas', 'ninguna'];
 const LESSON_SCHEMA = {
   type: 'object', additionalProperties: false,
   required: ['titulo', 'escena', 'entendio', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado'],
@@ -231,11 +230,11 @@ El guion:
 - La pizarra muestra UNA idea a la vez: el dibujo de cada paso reemplaza por completo al anterior. Por eso cada paso debe entenderse solo, sin depender de lo dibujado antes (si hace falta, repite el dato clave). Usa de 1 a 3 elementos por paso; uno solo, grande y claro, suele ser lo mejor. Pon «limpiar» y «nueva_fila» siempre en false.
 - «gesto»: lo que hace el bot mientras habla; casi siempre «senalar» la pizarra.
 - «titulo»: el tema en 2 a 4 palabras.
-- «escena»: el fondo que aparece detrás de los bots durante la clase. Elige el que mejor acompaña el tema:
-  · banco: ahorro, intereses, CDT, cuentas, tarjetas, deudas, préstamos, inversión.
-  · supermercado: compras, precios, descuentos, porcentajes de rebaja, presupuesto del mes, IVA, comparar productos.
-  · ciudad: trabajo, salario, emprendimiento, transporte, arriendo, impuestos, economía en general.
-  · espacio: matemáticas puras (fracciones, potencias, ecuaciones, geometría, probabilidad), crecimiento exponencial, metas a largo plazo.
+- «escena»: el fondo de luz que aparece detrás de los bots durante la clase. Elige el que mejor acompaña el tema:
+  · aurora: ahorro, presupuesto, metas, hábitos con el dinero, finanzas personales del día a día.
+  · galaxia: crecimiento e inversión: interés compuesto, rentabilidad, inflación, economía, crecimiento exponencial.
+  · nebulosa: matemáticas: fracciones, porcentajes como concepto, ecuaciones, potencias, geometría, probabilidad, estadística.
+  · luciernagas: compras y vida cotidiana: precios, descuentos, IVA, tarjetas, deudas, cuotas, comparar opciones.
   · ninguna: solo si ningún otro encaja. Si sigues explicando el mismo tema, repite la escena de antes.
 
 Comprobar que entendió:
@@ -353,7 +352,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "banco", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "aurora", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
     out = await run(params);
   }
   const { msg } = out;
@@ -522,13 +521,6 @@ http.createServer(async (req, res) => {
       icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
     }), 'application/manifest+json');
     if (url.pathname === '/icon.png') return send(res, 200, ICON, 'image/png');
-    // Ilustraciones de las escenas (un solo archivo, se guarda en caché del celular)
-    if (url.pathname === '/escenas.js') {
-      if (!ESCENAS_JS) ESCENAS_JS = await readFile(path.join(ROOT, 'escenas.js')).catch(() => readFile(path.join(ROOT, 'public', 'escenas.js'))).catch(() => null);
-      if (!ESCENAS_JS) return send(res, 404, 'no encontrado', 'text/plain');
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' });
-      return res.end(ESCENAS_JS);
-    }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'método no permitido' });
     // Solo se publica la página; el resto de archivos (server.js, .env…) nunca se sirve.
