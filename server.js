@@ -130,11 +130,11 @@ const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 
 const ESCENAS = ['aurora', 'galaxia', 'nebulosa', 'luciernagas', 'ninguna'];
 const LESSON_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['titulo', 'escena', 'entendio', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado'],
+  required: ['titulo', 'escena', 'terminada', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado'],
   properties: {
     titulo: { type: 'string' },
     escena: { type: 'string', enum: ESCENAS },
-    entendio: { type: 'boolean' },
+    terminada: { type: 'boolean' },
     cambio_de_tema: { type: 'boolean' },
     pasos: {
       type: 'array',
@@ -202,16 +202,25 @@ Cómo explican:
 - Cifras realistas en pesos colombianos (por ejemplo un salario de $1.400.000, un celular de $900.000, un interés del 2 % mensual). Haz bien las cuentas.
 - Si el tema no es de matemáticas ni de finanzas, explícalo igual de claro y, si se puede, con un ejemplo con números o dinero.
 
-Explica SIEMPRE llevando a la persona de la mano, desde el primer intento (no esperes a que se equivoque):
+Explica SIEMPRE llevando a la persona de la mano, desde el primer intento:
 - Supón que es la primera vez que ve el tema. No des nada por sabido y no saltes pasos: un paso = una sola idea o una sola cuenta pequeña.
-- Primero el «para qué» con una situación cotidiana; luego el concepto en palabras simples; después el ejemplo resuelto paso a paso, mostrando de dónde sale cada número (cada cuenta en su propio paso, con su «ecuacion»); al final, en un paso, el resultado y lo que significa en la vida real.
+- El orden de toda la clase: primero el «para qué» con una situación cotidiana; luego el concepto en palabras simples; después el ejemplo resuelto paso a paso, mostrando de dónde sale cada número (cada cuenta en su propio paso, con su «ecuacion»); al final, el resultado y lo que significa en la vida real.
 - Razona en voz alta y despacio, como un buen profesor particular: «primero…», «ahora…», «fíjate que…», «por eso…». Cada paso se apoya en el anterior.
 - Nunca respondas solo con el dato final ni con una explicación general: la persona debe poder repetir el razonamiento sola.
 
-El guion:
-- De 5 a 8 pasos. TODOS los pasos los dice UN SOLO bot: el que se indica en el mensaje («Explica X»). La persona habla después de él; nunca hablan dos bots seguidos.
+Una clase conversada (pregunta y respuesta, en tramos):
+- La clase NO se dice de un tirón: se parte en 3 tramos cortos, como una charla. Cada vez que escribes el guion escribes UN tramo.
+  · Tramo 1: el «para qué» y el concepto.
+  · Tramo 2: el ejemplo resuelto con sus cuentas.
+  · Tramo 3 (el último): el resultado, lo que significa en la vida real y una idea para llevarse. Aquí la clase termina: «terminada» = true y «pregunta» vacía. No hay examen ni evaluación final.
+- Al final de los tramos 1 y 2, el bot le hace a la persona UNA «pregunta» de charla para que participe, NO un examen: fácil, cercana y que cualquier respuesta sirva. Por ejemplo: qué cree que va a pasar («¿crees que al final tendrás más o menos?»), algo de su vida («¿tú ahorras algo cada mes?»), elegir entre dos opciones («¿qué te sirve más, A o B?») o una cuenta tan sencilla que salga de cabeza. Nunca le pidas un cálculo difícil ni repetir lo explicado.
+- Cuando se te dé la respuesta de la persona, el primer paso del tramo siguiente reacciona a lo que dijo, con calidez y usando sus palabras: si acertó, lo celebra (gesto «celebrar»); si no, le da la razón en lo que pueda y le cuenta la respuesta con naturalidad («¡casi! en realidad…»), sin decir nunca que se equivocó, sin repetir la pregunta y sin volver a explicar lo anterior. Luego sigue con el tramo que toca.
+- Si responde «no sé» o algo que no tiene que ver con la pregunta pero sigue en el tema, le cuentas la respuesta con cariño y sigues.
+
+El guion de cada tramo:
+- De 2 a 4 pasos. TODOS los pasos los dice UN SOLO bot: el que se indica en el mensaje («Explica X»). La persona habla después de él; nunca hablan dos bots seguidos.
 - Ningún paso es una pregunta ni le pide a la persona que hable («¿cuánto…?», «dime», «ahora tú», «te toca»): eso va solo en «pregunta».
-- Momo NO tiene pasos en las clases: todos los pasos son de Pipo o de Niko, en una secuencia lógica que lleva directo a la pregunta final. No agregues remates, chistes ni datos sueltos al final de la explicación.
+- Momo NO tiene pasos en las clases: todos los pasos son de Pipo o de Niko, en una secuencia lógica. No agregues remates, chistes ni datos sueltos.
 - «cara»: la expresión del bot mientras habla; para Pipo y Niko casi siempre «normal».
 - «dice»: una sola frase de máximo 22 palabras, para decir en voz alta y pausado (sin emojis ni símbolos raros; los números como se dicen o con cifras simples). Puedes usar «…» para hacer una pausa natural.
 - «dibujo»: de 1 a 3 elementos que aparecen en la pizarra justo cuando se dice esa frase y que muestran exactamente lo que se dice. Tipos:
@@ -237,14 +246,12 @@ El guion:
   · luciernagas: compras y vida cotidiana: precios, descuentos, IVA, tarjetas, deudas, cuotas, comparar opciones.
   · ninguna: solo si ningún otro encaja. Si sigues explicando el mismo tema, repite la escena de antes.
 
-Comprobar que entendió:
-- Al final, el MISMO bot que explicó («bot_pregunta»; nunca Momo, que no habla) hace UNA «pregunta» corta para comprobar que la persona entendió: un mini ejercicio o un caso práctico con números sencillos que se pueda responder en voz alta (máximo 30 palabras). No la incluyas en los pasos: va solo en «pregunta». La pregunta es lo último que oye la persona: no agregues después nada como «ahora dime tú» o «te toca»; con la pregunta ya sabe que es su turno.
-- En «esperado» escribe la respuesta correcta y el razonamiento en una frase (la persona no la ve).
-- Cuando se te dé la respuesta de la persona a una pregunta anterior:
-  · Si es correcta o demuestra que entendió: «entendio» = true; 1 o 2 pasos que la feliciten y refuercen la idea (gesto «celebrar»); «pregunta» vacía.
-  · Si es incorrecta, incompleta o dice que no entendió: «entendio» = false; explica DE OTRA MANERA (otra analogía, otro ejemplo, todavía más despacio y paso a paso, sin repetir lo anterior), con 5 a 8 pasos; y termina con una pregunta NUEVA y distinta.
-  · Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
-- En una explicación nueva: «entendio» = false y «cambio_de_tema» = false.`;
+La pregunta de charla:
+- El MISMO bot que explicó («bot_pregunta»; nunca Momo, que no habla) dice la «pregunta» (máximo 25 palabras). No la incluyas en los pasos: va solo en «pregunta». Es lo último que oye la persona: no agregues después nada como «ahora dime tú» o «te toca».
+- En «esperado» escribe en una frase la respuesta o una buena respuesta posible (la persona no la ve).
+- En el último tramo: «terminada» = true, «pregunta» y «esperado» vacíos.
+- Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
+- En los tramos 1 y 2: «terminada» = false.`;
 
 const clampN = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v))) : d);
 const str = (v, n) => (typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, n) : '');
@@ -295,8 +302,8 @@ function cleanLesson(L) {
   if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
   const pasos = L.pasos.slice(0, 9).map(cleanStep).filter(p => p && p.dice);
   const out = {
-    titulo: str(L.titulo, 40), escena: ESCENAS.includes(L.escena) ? L.escena : 'ninguna', pasos, entendio: !!L.entendio, cambio_de_tema: !!L.cambio_de_tema,
-    pregunta: L.entendio ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
+    titulo: str(L.titulo, 40), escena: ESCENAS.includes(L.escena) ? L.escena : 'ninguna', pasos, entendio: !!L.terminada, cambio_de_tema: !!L.cambio_de_tema,
+    pregunta: L.terminada ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
     bot_pregunta: L.bot_pregunta === 'pipo' ? 'b1' : 'b2', esperado: str(L.esperado, 400),
   };
   if (out.cambio_de_tema) return out;
@@ -310,7 +317,7 @@ function stepScanner(onStep, onMeta) {
     if (!meta.titulo) { const m = text.match(/"titulo"\s*:\s*"((?:[^"\\]|\\.)*)"/); if (m) { try { meta.titulo = JSON.parse('"' + m[1] + '"'); onMeta({ titulo: str(meta.titulo, 40) }); } catch {} } }
     if (!meta.escena) { const m = text.match(/"escena"\s*:\s*"([a-z]+)"/); if (m) { meta.escena = ESCENAS.includes(m[1]) ? m[1] : 'ninguna'; onMeta({ escena: meta.escena }); } }
     if (!meta.cambio && /"cambio_de_tema"\s*:\s*true/.test(text)) { meta.cambio = true; onMeta({ cambio_de_tema: true }); }
-    if (!meta.ok && /"entendio"\s*:\s*true/.test(text)) { meta.ok = true; onMeta({ entendio: true }); }
+    if (!meta.ok && /"terminada"\s*:\s*true/.test(text)) { meta.ok = true; onMeta({ entendio: true }); }
     if (done) return;
     if (!inPasos) { const m = /"pasos"\s*:\s*\[/.exec(text); if (!m) return; inPasos = true; pos = m.index + m[0].length; }
     for (; pos < text.length; pos++) {
@@ -332,8 +339,9 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     max_tokens: 9000,
     system: LESSON_SYSTEM,
     messages: [{ role: 'user', content: ctx && ctx.pregunta
-      ? `Conversación reciente:\n${convo}\n\nEstaban explicando «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de comprobación (intento ${clampN(ctx.intento, 1, 20, 1)}): «${str(ctx.pregunta, 260)}»\nRespuesta correcta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEvalúa la respuesta y escribe el guion siguiente. Responde ${first}: todos los pasos (y la pregunta nueva, si la hay) son de ${first}.`
-      : `Conversación reciente:\n${convo}\n\nLa persona pregunta: «${String(question).slice(0, 400)}»\nExplica ${first}: todos los pasos y la pregunta final son de ${first}. Escribe el guion de la explicación.` }],
+      ? (() => { const tramo = Math.min(3, clampN(ctx.intento, 1, 20, 1) + 1);
+        return `Conversación reciente:\n${convo}\n\nEstán en la clase «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de charla: «${str(ctx.pregunta, 260)}»\nUna buena respuesta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEscribe el tramo ${tramo} de 3${tramo === 3 ? ' (el último: la clase termina, «terminada» = true, sin pregunta)' : ''}, empezando por reaccionar a su respuesta. Responde ${first}: todos los pasos${tramo === 3 ? '' : ' y la pregunta'} son de ${first}.`; })()
+      : `Conversación reciente:\n${convo}\n\nLa persona pregunta: «${String(question).slice(0, 400)}»\nExplica ${first}: escribe el tramo 1 de 3 de la clase. Todos los pasos y la pregunta de charla son de ${first}.` }],
   };
   const t0 = Date.now();
   const run = async p => {
@@ -352,7 +360,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "aurora", "entendio": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "aurora", "terminada": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
     out = await run(params);
   }
   const { msg } = out;
