@@ -130,7 +130,7 @@ const LESSON_GESTURES = ['senalar', 'pensar', 'celebrar', 'asentir', 'saludar', 
 const ESCENAS = ['aurora', 'galaxia', 'nebulosa', 'luciernagas', 'ninguna'];
 const LESSON_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['titulo', 'escena', 'terminada', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado'],
+  required: ['titulo', 'escena', 'terminada', 'cambio_de_tema', 'pasos', 'pregunta', 'bot_pregunta', 'esperado', 'posibles'],
   properties: {
     titulo: { type: 'string' },
     escena: { type: 'string', enum: ESCENAS },
@@ -188,6 +188,14 @@ const LESSON_SCHEMA = {
     pregunta: { type: 'string' },
     bot_pregunta: { type: 'string', enum: ['pipo', 'niko'] },
     esperado: { type: 'string' },
+    posibles: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['claves', 'acierto', 'reaccion'],
+        properties: { claves: { type: 'array', items: { type: 'string' } }, acierto: { type: 'boolean' }, reaccion: { type: 'string' } },
+      },
+    },
   },
 };
 
@@ -213,7 +221,7 @@ Una clase conversada (pregunta y respuesta, en tramos):
   · Tramo 1: el «para qué» y el concepto.
   · Tramo 2: el ejemplo resuelto con sus cuentas.
   · Tramo 3 (el último): el resultado, lo que significa en la vida real y una idea para llevarse. Aquí la clase termina: «terminada» = true y «pregunta» vacía. No hay examen ni evaluación final.
-- Al final de los tramos 1 y 2, el bot le hace a la persona UNA «pregunta» de charla para que participe, NO un examen: fácil, cercana y que cualquier respuesta sirva. Por ejemplo: qué cree que va a pasar («¿crees que al final tendrás más o menos?»), algo de su vida («¿tú ahorras algo cada mes?»), elegir entre dos opciones («¿qué te sirve más, A o B?») o una cuenta tan sencilla que salga de cabeza. Nunca le pidas un cálculo difícil ni repetir lo explicado.
+- Al final de los tramos 1 y 2, el bot le hace a la persona UNA «pregunta» de charla para que participe, NO un examen: abierta, cercana y que cualquier respuesta sirva, como en una conversación entre amigos. Por ejemplo: algo de su vida («¿para qué te gustaría ahorrar tú?», «¿qué harías con tu primer sueldo?», «¿alguna vez has comprado algo a cuotas?») o lo que se imagina («¿cuánto crees que tendrías en diez años?»). NUNCA des opciones para elegir («¿A o B?», «¿más o menos?», «¿sí o no?», «¿cuál de estas…?»): no debe parecer una pregunta de selección múltiple. Nunca le pidas un cálculo difícil ni repetir lo explicado.
 - Cuando se te dé la respuesta de la persona, el primer paso del tramo siguiente reacciona a lo que dijo, con calidez y usando sus palabras: si acertó, lo celebra (gesto «celebrar»); si no, le da la razón en lo que pueda y le cuenta la respuesta con naturalidad («¡casi! en realidad…»), sin decir nunca que se equivocó, sin repetir la pregunta y sin volver a explicar lo anterior. Luego sigue con el tramo que toca.
 - Si responde «no sé» o algo que no tiene que ver con la pregunta pero sigue en el tema, le cuentas la respuesta con cariño y sigues.
 
@@ -249,6 +257,8 @@ El guion de cada tramo:
 La pregunta de charla:
 - El MISMO bot que explicó («bot_pregunta»; nunca Momo, que no habla) dice la «pregunta» (máximo 25 palabras). No la incluyas en los pasos: va solo en «pregunta». Es lo último que oye la persona: no agregues después nada como «ahora dime tú» o «te toca».
 - En «esperado» escribe en una frase la respuesta o una buena respuesta posible (la persona no la ve).
+- En «posibles» deja listas las 3 respuestas más probables de un joven a tu pregunta (una de ellas, «no sé» o similar), para reaccionar al instante: «claves», de 2 a 6 palabras o frases cortas que diría la persona (en minúsculas y sin tildes, por ejemplo «celular», «un viaje», «no se», «ni idea»); «acierto», true si esa respuesta va bien encaminada; y «reaccion», lo que el bot le contesta: UNA frase cálida y natural de máximo 18 palabras, sin preguntas y sin volver a explicar (luego sigue la clase). Si acertó, la celebra; si no, le da la razón en lo que pueda y le cuenta la respuesta con naturalidad.
+- En el último tramo, «posibles» vacío.
 - En el último tramo: «terminada» = true, «pregunta» y «esperado» vacíos.
 - Si la persona cambió de tema o pide otra cosa: «cambio_de_tema» = true y «pasos» vacío.
 - En los tramos 1 y 2: «terminada» = false.`;
@@ -298,6 +308,7 @@ function cleanStep(p) {
     };
   }
 }
+const normKey = k => str(k, 40).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ$%., ]/g, ' ').replace(/\s+/g, ' ').trim();
 function cleanLesson(L) {
   if (!L || !Array.isArray(L.pasos)) L = { ...(L || {}), pasos: [] };
   const pasos = L.pasos.slice(0, 9).map(cleanStep).filter(p => p && p.dice);
@@ -305,6 +316,10 @@ function cleanLesson(L) {
     titulo: str(L.titulo, 40), escena: ESCENAS.includes(L.escena) ? L.escena : 'ninguna', pasos, entendio: !!L.terminada, cambio_de_tema: !!L.cambio_de_tema,
     pregunta: L.terminada ? '' : str(L.pregunta, 260).replace(/[*_#`]/g, ''),
     bot_pregunta: L.bot_pregunta === 'pipo' ? 'b1' : 'b2', esperado: str(L.esperado, 400),
+    posibles: L.terminada || !Array.isArray(L.posibles) ? [] : L.posibles.slice(0, 4).map(x => ({
+      claves: (Array.isArray(x && x.claves) ? x.claves : []).map(k => normKey(k)).filter(k => k.length >= 2).slice(0, 8),
+      acierto: !!(x && x.acierto), reaccion: str(x && x.reaccion, 220).replace(/[*_#`]/g, ''),
+    })).filter(x => x.claves.length && x.reaccion),
   };
   if (out.cambio_de_tema) return out;
   return pasos.length || out.pregunta ? out : null;
@@ -338,7 +353,11 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     ...modelOpts(LESSON_MODEL),
     max_tokens: 9000,
     system: LESSON_SYSTEM,
-    messages: [{ role: 'user', content: ctx && ctx.pregunta
+    messages: [{ role: 'user', content: ctx && ctx.pre && ctx.pregunta
+      ? (() => { const tramo = Math.min(3, clampN(ctx.intento, 1, 20, 1) + 1);
+        // Se prepara mientras la persona responde: la reacción a su respuesta se dice aparte, antes de este tramo.
+        return `Conversación reciente:\n${convo}\n\nEstán en la clase «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\n${first} acaba de hacerle a la persona la pregunta de charla «${str(ctx.pregunta, 260)}». Su reacción a lo que la persona responda se dice aparte, justo antes de este tramo.\nEscribe el tramo ${tramo} de 3${tramo === 3 ? ' (el último: la clase termina, «terminada» = true, sin pregunta)' : ''}. NO reacciones a la respuesta ni la menciones: empieza directo con lo que sigue de la clase, enlazando con naturalidad («ahora…», «mira…»). Responde ${first}: todos los pasos${tramo === 3 ? '' : ' y la pregunta'} son de ${first}.`; })()
+      : ctx && ctx.pregunta
       ? (() => { const tramo = Math.min(3, clampN(ctx.intento, 1, 20, 1) + 1);
         return `Conversación reciente:\n${convo}\n\nEstán en la clase «${str(ctx.titulo, 60)}». Lo que ya se dijo:\n${(Array.isArray(ctx.resumen) ? ctx.resumen : []).slice(-12).map(x => '- ' + str(x, 220)).join('\n')}\n\nPregunta de charla: «${str(ctx.pregunta, 260)}»\nUna buena respuesta: ${str(ctx.esperado, 400)}\n\nLa persona respondió: «${String(question).slice(0, 400)}»\nEscribe el tramo ${tramo} de 3${tramo === 3 ? ' (el último: la clase termina, «terminada» = true, sin pregunta)' : ''}, empezando por reaccionar a su respuesta. Responde ${first}: todos los pasos${tramo === 3 ? '' : ' y la pregunta'} son de ${first}.`; })()
       : `Conversación reciente:\n${convo}\n\nLa persona pregunta: «${String(question).slice(0, 400)}»\nExplica ${first}: escribe el tramo 1 de 3 de la clase. Todos los pasos y la pregunta de charla son de ${first}.` }],
@@ -360,7 +379,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     // Si el esquema no se acepta, se pide el JSON en el texto y se valida igual.
     if (!(e instanceof Anthropic.BadRequestError)) throw e;
     console.error('Esquema rechazado, sin formato estructurado:', e.message);
-    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "aurora", "terminada": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "..."}';
+    params.system += '\n\nResponde SOLO con un objeto JSON con esta forma: {"titulo": "...", "escena": "aurora", "terminada": false, "cambio_de_tema": false, "pasos": [{"bot": "niko", "dice": "...", "gesto": "senalar", "cara": "normal", "limpiar": false, "nueva_fila": false, "dibujo": [{"tipo": "icono", "emoji": "🍎", "cantidad": 3, "etiqueta": "manzanas"}]}], "pregunta": "...", "bot_pregunta": "niko", "esperado": "...", "posibles": [{"claves": ["..."], "acierto": true, "reaccion": "..."}]}';
     out = await run(params);
   }
   const { msg } = out;
@@ -369,6 +388,37 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return null;
   try { return cleanLesson(JSON.parse(m[0])); } catch { return null; }
+}
+
+/* ---------------- Reacción rápida a la respuesta de charla ---------------- */
+// Una sola frase: el resto del tramo ya se preparó mientras la persona respondía.
+const REACT_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['cambio_de_tema', 'acierto', 'dice'],
+  properties: { cambio_de_tema: { type: 'boolean' }, acierto: { type: 'boolean' }, dice: { type: 'string' } },
+};
+async function react(botId, ctx, answer) {
+  const b = BOTS[botId] && !BOTS[botId].mute ? BOTS[botId] : BOTS.b2;
+  const params = {
+    ...modelOpts(CHAT_MODEL),
+    max_tokens: 600,
+    system: `${b.persona}\nEstás en medio de una clase conversada con una persona de 17 o 18 años en Colombia; hablas español colombiano neutro, con «tú». Le hiciste una pregunta de charla y acaba de responder.\n- «dice»: tu reacción en UNA frase cálida y natural de máximo 18 palabras, usando sus palabras. Si acertó o su respuesta va bien, celébralo; si no, dale la razón en lo que puedas y cuéntale la respuesta con naturalidad («¡casi! en realidad…»), sin decir nunca que se equivocó. Sin preguntas, sin emojis y sin volver a explicar: justo después sigues con la clase.\n- «acierto»: true si su respuesta va bien encaminada.\n- «cambio_de_tema»: true solo si NO está respondiendo tu pregunta sino pidiendo otra cosa o cambiando de tema.`,
+    messages: [{ role: 'user', content: `Clase: «${str(ctx.titulo, 60)}»\nTu pregunta: «${str(ctx.pregunta, 260)}»\nUna buena respuesta: ${str(ctx.esperado, 300)}\n\nLa persona respondió: «${String(answer).slice(0, 400)}»` }],
+  };
+  const t0 = Date.now();
+  let msg;
+  try { msg = await claude.beta.messages.create({ ...params, output_config: { ...params.output_config, format: { type: 'json_schema', schema: REACT_SCHEMA } } }); }
+  catch (e) {
+    if (!(e instanceof Anthropic.BadRequestError)) throw e;
+    msg = await claude.beta.messages.create({ ...params, system: params.system + '\n\nResponde SOLO con un objeto JSON: {"cambio_de_tema": false, "acierto": true, "dice": "..."}' });
+  }
+  console.log(`Reacción: ${Date.now() - t0} ms (${msg.model})`);
+  if (msg.stop_reason === 'refusal') return null;
+  const m = msg.content.filter(c => c.type === 'text').map(c => c.text).join('').match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]);
+    return { cambio_de_tema: !!j.cambio_de_tema, acierto: !!j.acierto, dice: str(j.dice, 220).replace(/[*_#`]/g, '') };
+  } catch { return null; }
 }
 
 /* ---------------- Voz ---------------- */
@@ -500,6 +550,19 @@ http.createServer(async (req, res) => {
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
           console.error('Clase:', e.message?.split('\n')[0]);
+          return send(res, 502, { error: 'Error de Claude' });
+        }
+      }
+
+      if (url.pathname === '/api/react') {
+        if (!claude) return send(res, 503, { error: 'Claude no está configurado' });
+        const ctx = body.ctx && typeof body.ctx === 'object' ? body.ctx : {};
+        try {
+          const r = await react(body.bot, ctx, body.text || '');
+          return r ? send(res, 200, r) : send(res, 502, { error: 'Sin reacción' });
+        } catch (e) {
+          if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
+          console.error('Reacción:', e.message?.split('\n')[0]);
           return send(res, 502, { error: 'Error de Claude' });
         }
       }
