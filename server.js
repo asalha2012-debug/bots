@@ -28,14 +28,14 @@ const BOTS = {
     persona: 'Eres Pipo, un pequeño bot morado con antenas cortas y una antena larga con una bola turquesa, manos y pies turquesa y una luz en el pecho. Eres enérgico, vivaz y muy alegre: hablas con entusiasmo y exclamaciones, te encanta bailar, saltar y animar a los demás.',
     azure: { voice: (env.AZURE_VOICE_PIPO || env.AZURE_VOICE_CHISPA) || 'es-CO-SalomeNeural', pitch: '+12%', rate: '+12%' },
     eleven: { voice: (env.ELEVEN_VOICE_PIPO || env.ELEVEN_VOICE_CHISPA), stability: 0.35, style: 0.55 },
-    speed: 0.96, // pausado, sin exagerar
+    speed: 1.05, // un poco ágil, sin exagerar
   },
   b2: {
     name: 'Niko',
     persona: 'Eres Niko, un bot morado con grandes gafas redondas, una antena curva con una bola turquesa y manchas turquesa en los brazos y las piernas. Eres pensativo, inteligente y curioso: explicas las cosas con claridad, compartes algún dato interesante y a veces devuelves una pregunta.',
     azure: { voice: (env.AZURE_VOICE_NIKO || env.AZURE_VOICE_LUMO) || 'es-CO-GonzaloNeural', pitch: '+0%', rate: '+0%' },
     eleven: { voice: (env.ELEVEN_VOICE_NIKO || env.ELEVEN_VOICE_LUMO), stability: 0.55, style: 0.25 },
-    speed: 0.93,
+    speed: 1.02,
   },
   b3: {
     name: 'Momo',
