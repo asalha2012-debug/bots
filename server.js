@@ -459,6 +459,8 @@ async function tts(botId, text) {
     body: JSON.stringify({
       text,
       model_id: env.ELEVEN_MODEL || 'eleven_flash_v2_5', // el más rápido de ElevenLabs
+      // siempre en español: sin esto, en frases cortas a veces detecta otro idioma y lee mal números y palabras (solo los modelos v2.5 lo aceptan)
+      ...(/v2_5/.test(env.ELEVEN_MODEL || 'eleven_flash_v2_5') ? { language_code: 'es' } : {}),
       voice_settings: { stability: e.stability, similarity_boost: 0.8, style: e.style, use_speaker_boost: true, speed: speedOf(b.speed) },
     }),
   });
