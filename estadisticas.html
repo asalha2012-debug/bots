@@ -305,7 +305,7 @@ function renderBill(){
   const an=B.anthropic||{},el=B.eleven||{};
   const claudeReal=an.ok?an.monthUsd:null,claudeEst=M.claude.usd;
   const azureEst=provider==='azure'?M.tts.chars/1e6*F.azurePerMChars:0;
-  const elPlan=F.elevenMonthUsd;
+  const elPlan=F.elevenMonthUsd??(el.ok&&el.invoiceUsd!=null?el.invoiceUsd:null);
   const lines=[
     ['Render · servidor',`Plan ${esc(F.renderPlan)} · cobro fijo mensual`,F.renderUsd,F.renderUsd,'real'],
     ...(F.diskUsd?[['Render · disco','Disco persistente para las estadísticas',F.diskUsd,F.diskUsd,'real']]:[]),
@@ -326,11 +326,10 @@ function renderBill(){
   const tg={real:'<span class="tag real">real</span>',est:'<span class="tag est">estimado</span>',cfg:'<span class="tag est">configurar</span>'};
   $('#bill').innerHTML=`<tr><th>Servicio</th><th>Mes</th><th>Proyección</th></tr>`+lines.map(([a,b,v,p,t])=>`<tr><td><b>${a}${tg[t]}</b><small>${b}</small></td><td>${usd(v)}</td><td>${usd(p)}</td></tr>`).join('')+`<tfoot><tr><td>Total</td><td>${usd(tot)}</td><td>${usd(proj)}</td></tr></tfoot>`;
   const cfg=[];
-  if(!an.ok)cfg.push(`Para ver el costo <b>real</b> de Claude, agrega en Render <code>ANTHROPIC_ADMIN_KEY</code> (una clave de administrador de la consola de Anthropic). ${an.error&&!/Sin clave/.test(an.error)?'Error: '+esc(an.error):''}`);
-  if((provider==='elevenlabs'||el.ok)&&elPlan==null)cfg.push('Para sumar el precio del plan de ElevenLabs, agrega <code>ELEVEN_MONTHLY_USD</code> (por ejemplo 5 o 22).');
-  if(!F.domainYearUsd)cfg.push('Para incluir el dominio, agrega <code>DOMAIN_YEARLY_USD</code> con lo que pagas al año.');
-  cfg.push('Render no publica la factura por API: el plan se toma de <code>RENDER_MONTHLY_USD</code> (hoy US$ '+F.renderUsd+').');
-  $('#bcfg').innerHTML=cfg.map(x=>'· '+x).join('<br>');
+  if(!an.ok)cfg.push('<b>Claude:</b> por ahora es un cálculo con lo que usó fiebros. Para el cobro real hace falta una clave de administrador de Anthropic.');
+  if((provider==='elevenlabs'||el.ok)&&elPlan==null)cfg.push('<b>ElevenLabs:</b> falta el precio de tu plan.');
+  if(!F.domainYearUsd)cfg.push('<b>Dominio:</b> falta lo que pagas al año.');
+  $('#bcfg').innerHTML=cfg.length?'<b style="color:var(--ink)">Para que todo sea real:</b><br>'+cfg.map(x=>'· '+x).join('<br>'):'');
   // costo variable diario
   const dv=mk.map(k=>{const d=D.days[k];const c=an.ok&&an.byDay?.[k]!=null?an.byDay[k]:(d?d.claude.usd:0);return c+(provider==='azure'&&d?d.tts.chars/1e6*F.azurePerMChars:0)});
   bars($('#bdaily'),dv,mk.map(k=>+k.slice(8)),i=>{const d=D.days[mk[i]];return `<b>${short(mk[i])}</b><br>${usd(dv[i])} en APIs${d?'<br>'+n(d.claude.calls)+' llamadas a Claude<br>'+n(d.tts.chars)+' caracteres de voz':''}`},v=>'$'+(v<1?v.toFixed(2):Math.round(v)),0.05);
