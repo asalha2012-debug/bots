@@ -647,6 +647,13 @@ http.createServer(async (req, res) => {
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'método no permitido' });
     // Solo se publica la página; el resto de archivos (server.js, .env…) nunca se sirve.
+    const im = url.pathname.match(/^\/img\/([a-z0-9_]{1,30})\.webp$/);
+    if (im) {
+      const data = await readFile(path.join(ROOT, 'img', im[1] + '.webp')).catch(() => null);
+      if (!data) return send(res, 404, 'no encontrado', 'text/plain');
+      res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' });
+      return res.end(data);
+    }
     if (url.pathname !== '/' && url.pathname !== '/index.html') return send(res, 404, 'no encontrado', 'text/plain');
     const data = await readFile(path.join(ROOT, 'index.html'));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
