@@ -8,8 +8,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
+import * as STATS from './stats.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const STATS_PAGE_DIR = existsSync(path.join(ROOT, 'public', 'estadisticas.html')) ? path.join(ROOT, 'public') : ROOT;
 
 // Carga opcional de un archivo .env (sin dependencias).
 if (existsSync(path.join(ROOT, '.env'))) {
@@ -100,6 +102,7 @@ async function chat(botId, history, group, remate) {
     }Responde ahora solo como ${b.name}.` }],
   });
   console.log(`Claude ${b.name}: ${Date.now() - t0} ms (${msg.model})`);
+  STATS.claude(msg, 'chat');
   if (msg.stop_reason === 'refusal') return null;
   let text = msg.content.filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
   if (b.mute) return momoReply(text);
@@ -370,6 +373,7 @@ async function lesson(firstBot, history, question, ctx, emit = () => {}) {
     stream.on('text', (_, snap) => scan(snap));
     const msg = await stream.finalMessage();
     console.log(`Clase: primer paso en ${first || '-'} ms, completa en ${Date.now() - t0} ms (${msg.model})`);
+    STATS.claude(msg, 'clase');
     return { msg, sent };
   };
   let out;
@@ -412,6 +416,7 @@ async function react(botId, ctx, answer) {
     msg = await claude.beta.messages.create({ ...params, system: params.system + '\n\nResponde SOLO con un objeto JSON: {"cambio_de_tema": false, "acierto": true, "dice": "..."}' });
   }
   console.log(`Reacción: ${Date.now() - t0} ms (${msg.model})`);
+  STATS.claude(msg, 'reaccion');
   if (msg.stop_reason === 'refusal') return null;
   const m = msg.content.filter(c => c.type === 'text').map(c => c.text).join('').match(/\{[\s\S]*\}/);
   if (!m) return null;
@@ -504,11 +509,11 @@ http.createServer(async (req, res) => {
       if (!ttsReady) return send(res, 503, { error: 'Voz del servidor no configurada' });
       const key = bot + '|' + text, AUDIO = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
       const hit = TTS_CACHE.get(key);
-      if (hit) { TTS_CACHE.delete(key); TTS_CACHE.set(key, hit); res.writeHead(200, { ...AUDIO, 'Content-Length': hit.length }); return res.end(hit); }
+      if (hit) { STATS.tts(text, true, PROVIDER); TTS_CACHE.delete(key); TTS_CACHE.set(key, hit); res.writeHead(200, { ...AUDIO, 'Content-Length': hit.length }); return res.end(hit); }
       if (limited(ip, 'tts', +env.MAX_TTS_PER_MIN || 150)) return send(res, 429, { error: 'Demasiadas peticiones; espera un momento.' });
       let stream;
-      try { stream = await tts(bot, text); }
-      catch (e) { console.error(e.message); return send(res, 502, { error: 'Error de voz' }); }
+      try { stream = await tts(bot, text); STATS.tts(text, false, PROVIDER); }
+      catch (e) { STATS.ttsError(); console.error(e.message); return send(res, 502, { error: 'Error de voz' }); }
       res.writeHead(200, AUDIO);
       const chunks = []; let size = 0, bad = false;
       const rs = Readable.fromWeb(stream);
@@ -516,6 +521,26 @@ http.createServer(async (req, res) => {
       rs.on('end', () => { if (!bad && size > 0 && size < 400_000) cacheTts(key, Buffer.concat(chunks)); });
       rs.on('error', () => { bad = true; res.destroy(); }).pipe(res);
       return;
+    }
+
+    // Estadísticas: eventos anónimos de la página (sin IPs ni datos personales)
+    if (req.method === 'POST' && url.pathname === '/api/ev') {
+      if (limited(ip, 'ev', 120)) return send(res, 204, '');
+      try { STATS.event(req, await readJson(req)); } catch {}
+      return send(res, 204, '');
+    }
+    // Panel oculto /estadisticas: los datos solo salen con la clave STATS_KEY (variable de entorno en Render)
+    if (req.method === 'GET' && url.pathname === '/api/stats') {
+      const a = STATS.authorized(req, ip);
+      if (a !== 'ok') return send(res, a === 'nokey' ? 503 : a === 'locked' ? 429 : 401, { error: a });
+      const bill = url.searchParams.get('bill') === '1' ? await STATS.billing() : null;
+      return send(res, 200, STATS.snapshot({ billing: bill, tts: { provider: ttsReady ? PROVIDER : null, cached: TTS_CACHE.size }, models: { chat: CHAT_MODEL, lesson: LESSON_MODEL } }));
+    }
+    if (req.method === 'GET' && (url.pathname === '/estadisticas' || url.pathname === '/estadisticas/')) {
+      const data = await readFile(path.join(STATS_PAGE_DIR, 'estadisticas.html')).catch(() => null);
+      if (!data) return send(res, 404, 'no encontrado', 'text/plain');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+      return res.end(data);
     }
 
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
@@ -540,7 +565,7 @@ http.createServer(async (req, res) => {
             else return send(res, 502, { error: 'No se pudo preparar la clase' });
           } catch (e) {
             const st = e instanceof Anthropic.RateLimitError ? 429 : 502;
-            console.error('Clase:', e.message?.split('\n')[0]);
+            STATS.claudeError(); console.error('Clase:', e.message?.split('\n')[0]);
             if (!open) return send(res, st, { error: st === 429 ? 'Límite de la API alcanzado' : 'Error de Claude' });
             emit({ type: 'error', status: st });
           }
@@ -551,7 +576,7 @@ http.createServer(async (req, res) => {
           return L ? send(res, 200, L) : send(res, 502, { error: 'No se pudo preparar la clase' });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
-          console.error('Clase:', e.message?.split('\n')[0]);
+          STATS.claudeError(); console.error('Clase:', e.message?.split('\n')[0]);
           return send(res, 502, { error: 'Error de Claude' });
         }
       }
@@ -564,7 +589,7 @@ http.createServer(async (req, res) => {
           return r ? send(res, 200, r) : send(res, 502, { error: 'Sin reacción' });
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
-          console.error('Reacción:', e.message?.split('\n')[0]);
+          STATS.claudeError(); console.error('Reacción:', e.message?.split('\n')[0]);
           return send(res, 502, { error: 'Error de Claude' });
         }
       }
@@ -578,7 +603,7 @@ http.createServer(async (req, res) => {
         } catch (e) {
           if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Límite de la API alcanzado' });
           if (e instanceof Anthropic.AuthenticationError) { console.error('Clave de Anthropic no válida'); return send(res, 503, { error: 'Credenciales de Claude no válidas' }); }
-          if (e instanceof Anthropic.APIError) { console.error('Claude', e.status, e.message); return send(res, 502, { error: 'Error de Claude' }); }
+          if (e instanceof Anthropic.APIError) { STATS.claudeError(); console.error('Claude', e.status, e.message); return send(res, 502, { error: 'Error de Claude' }); }
           console.error('Claude:', e.message.split('\n')[0]); // p. ej. sin credenciales
           return send(res, 503, { error: 'Claude no disponible' });
         }

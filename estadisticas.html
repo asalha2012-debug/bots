@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>fiebros · estadísticas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{--ink:#16121f;--mut:#8a8496;--line:#ece8f3;--soft:#f6f4fa;--pur:#5a2a9b;--pur2:#8b63c9;--trk:#efeaf7;--tq:#18b8b2;--good:#17804c;--bad:#c23a32;--warn:#a86500}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:600 15px/1.4 Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font:900 24px/1 Nunito;letter-spacing:-.02em}.brand b{color:var(--pur)}.brand i{font-style:normal;color:var(--tq)}
+.brand small{display:block;font:800 12px Nunito;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+.live{margin-left:auto;display:flex;align-items:center;gap:7px;font:800 13px Nunito;color:var(--ink);background:var(--soft);border-radius:99px;padding:7px 12px}
+.live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px #17804c22}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 6px}
+.chip{border:0;background:var(--soft);color:var(--ink);font:800 14px Nunito;padding:9px 14px;border-radius:99px;cursor:pointer}
+.chip.on{background:var(--pur);color:#fff}
+.upd{margin-left:auto;color:var(--mut);font:700 12px Nunito}
+.note{background:#fff7e8;color:#6b4a00;border-radius:14px;padding:12px 14px;font:700 13px/1.45 Nunito;margin:12px 0}
+.note b{color:#4d3500}
+h2{font:900 20px/1.2 Nunito;letter-spacing:-.01em;margin:34px 0 4px}
+h2+.sub{color:var(--mut);font:700 13px Nunito;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.k{background:var(--soft);border-radius:18px;padding:14px 14px 12px;min-width:0}
+.k .l{color:var(--mut);font:800 12px Nunito;letter-spacing:.02em}
+.k .v{font:900 28px/1.1 Nunito;letter-spacing:-.02em;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k .d{font:800 12px Nunito;margin-top:4px;color:var(--mut)}.d.up{color:var(--good)}.d.dn{color:var(--bad)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card h3{margin:0 0 12px;font:900 15px Nunito}
+.card h3 small{color:var(--mut);font:700 12px Nunito;margin-left:6px}
+/* gráfico diario */
+.chart{position:relative;height:190px;display:flex;align-items:flex-end;gap:2px;padding:0 0 22px;border-bottom:0}
+.chart .c{flex:1;min-width:2px;height:100%;display:flex;align-items:flex-end;position:relative;cursor:pointer}
+.chart .c i{display:block;width:100%;background:var(--pur);border-radius:4px 4px 0 0;min-height:2px}
+.chart .c.z i{background:var(--trk)}
+.chart .c:hover i,.chart .c.sel i{background:var(--pur2)}
+.chart .c span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font:700 10px Nunito;color:var(--mut);white-space:nowrap}
+.chart .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line);pointer-events:none}
+.chart .gl b{position:absolute;right:0;top:-15px;font:700 10px Nunito;color:var(--mut)}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:#fff;border-radius:12px;padding:9px 11px;font:700 12px/1.45 Nunito;box-shadow:0 8px 24px #0003;opacity:0;transition:opacity .12s;max-width:240px}
+.tip.on{opacity:1}.tip b{font-weight:900}
+.toggle{border:0;background:none;color:var(--pur);font:800 12px Nunito;cursor:pointer;padding:0;margin-top:10px}
+/* listas con barras */
+.rows{display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 14px Nunito}
+.row .x{font:800 13px Nunito;font-variant-numeric:tabular-nums;color:var(--ink)}.row .x small{color:var(--mut);font-weight:700;margin-left:6px}
+.row .t{grid-column:1/-1;height:8px;background:var(--trk);border-radius:99px;overflow:hidden}
+.row .t i{display:block;height:100%;background:var(--pur);border-radius:99px}
+.empty{color:var(--mut);font:700 13px Nunito;padding:10px 0}
+/* horas */
+.hours{display:flex;align-items:flex-end;gap:2px;height:110px;padding-bottom:18px;position:relative}
+.hours .c{flex:1;height:100%;display:flex;align-items:flex-end;position:relative;cursor:pointer}.hours .c i{display:block;width:100%;background:var(--pur);border-radius:3px 3px 0 0;min-height:2px}.hours .c.z i{background:var(--trk)}
+.hours .c span{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font:700 9px Nunito;color:var(--mut)}
+/* tablas */
+table{width:100%;border-collapse:collapse;font:700 13px Nunito;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font:800 11px Nunito;text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tr:last-child td{border-bottom:0}
+.acc{display:inline-flex;align-items:center;gap:6px}.acc i{display:inline-block;width:26px;height:6px;border-radius:9px;background:var(--trk);overflow:hidden}.acc i b{display:block;height:100%;background:var(--pur)}
+.tag{display:inline-block;font:800 11px Nunito;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.tag.hard{background:#fde9e7;color:var(--bad)}.tag.est{background:var(--soft);color:var(--mut)}.tag.real{background:#e4f5ec;color:var(--good)}
+.tscroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+/* facturación */
+.bill td:first-child b{display:block;font:900 14px Nunito}.bill td:first-child small{color:var(--mut);font:700 12px Nunito;white-space:normal}
+.bill tfoot td{font:900 15px Nunito;border-top:2px solid var(--ink)}
+.meter{height:10px;background:var(--trk);border-radius:99px;overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:var(--pur)}
+.meter.hi i{background:var(--warn)}
+.cfg{color:var(--mut);font:700 12px/1.6 Nunito;margin-top:12px}.cfg code{background:var(--soft);border-radius:6px;padding:1px 6px;color:var(--ink);font:800 12px ui-monospace,monospace}
+/* acceso */
+#login{max-width:360px;margin:16vh auto 0;text-align:center}
+#login .brand{font-size:34px}
+#login form{margin-top:26px;display:flex;flex-direction:column;gap:10px}
+#login input{font:800 17px Nunito;padding:14px 16px;border-radius:16px;border:2px solid var(--line);outline:0;text-align:center}
+#login input:focus{border-color:var(--pur)}
+#login button{font:900 16px Nunito;padding:14px;border-radius:16px;border:0;background:var(--pur);color:#fff;cursor:pointer}
+#login .err{color:var(--bad);font:800 13px Nunito;min-height:18px}
+footer{margin-top:40px;color:var(--mut);font:700 12px/1.6 Nunito;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nunito;border-radius:99px;padding:7px 12px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <div class="brand"><b>fi</b><i>ebros</i><small>estadísticas</small></div>
+  <form id="lf"><input id="key" type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave"><button>Entrar</button><div class="err" id="lerr"></div></form>
+</div>
+<div class="wrap" id="app" hidden>
+  <header><div class="brand"><b>fi</b><i>ebros</i><small>estadísticas</small></div><div class="live" id="live">0 ahora</div></header>
+  <div class="bar" id="ranges"></div>
+  <div id="notes"></div>
+
+  <h2>Resumen</h2><p class="sub" id="cmp">Comparado con el periodo anterior de igual duración.</p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Tráfico diario</h2><p class="sub">Visitantes únicos por día. Toca una barra para ver el detalle.</p>
+  <div class="card"><div class="chart" id="daily"></div><button class="toggle" id="tbtn">Ver como tabla</button><div class="tscroll" id="dtable" hidden></div></div>
+
+  <h2>Aprendizaje</h2><p class="sub">Qué practican, cuánto aciertan y dónde se traban.</p>
+  <div class="grid" id="topics"></div>
+
+  <h2>Audiencia</h2><p class="sub">De dónde vienen y con qué entran. Países según la zona horaria del dispositivo (aproximado).</p>
+  <div class="grid">
+    <div class="card"><h3>Países</h3><div class="rows" id="countries"></div></div>
+    <div class="card"><h3>Fuentes de tráfico</h3><div class="rows" id="sources"></div></div>
+    <div class="card"><h3>Dispositivos</h3><div class="rows" id="devices"></div></div>
+    <div class="card"><h3>Sistema operativo</h3><div class="rows" id="os"></div></div>
+    <div class="card"><h3>Navegador o app</h3><div class="rows" id="browsers"></div></div>
+    <div class="card"><h3>Hora de entrada <small id="tzl"></small></h3><div class="hours" id="hours"></div></div>
+  </div>
+
+  <h2>Uso de IA y voz</h2><p class="sub">Llamadas a Claude y voces generadas en el periodo.</p>
+  <div class="kpis" id="ai"></div>
+
+  <h2>Facturación</h2><p class="sub" id="bsub">Consumos de este mes en todas las cuentas.</p>
+  <div class="kpis" id="bk"></div>
+  <div class="grid" style="margin-top:12px">
+    <div class="card"><h3>Por servicio</h3><div class="tscroll"><table class="bill" id="bill"></table></div><div class="cfg" id="bcfg"></div></div>
+    <div class="card"><h3>Costo variable por día <small>este mes</small></h3><div class="chart" id="bdaily" style="height:150px"></div><div id="eleven"></div></div>
+  </div>
+
+  <footer><span id="since"></span><button id="notrack"></button><button id="logout">Salir</button></footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const $=s=>document.querySelector(s);
+const STEP={esc:'Escalones',p10:'10 % y 1 %',jun:'Juntar piezas',par:'Partir piezas',com:'Combínalo',mit:'Mitad',cua:'Cuartos',ubi:'Ubica',est:'Estima',reto:'Reto final'};
+const TOPIC={pct:'Porcentajes en tu mente',prop:'Proporciones sin calculadora'};
+const ORDER={pct:['esc','p10','jun','par','com','reto'],prop:['mit','cua','ubi','est','reto']};
+const RANGES=[[7,'7 días'],[30,'30 días'],[90,'90 días'],[0,'Todo']];
+let KEY=localStorage.getItem('fb_stats_key')||'',D=null,RANGE=+(localStorage.getItem('fb_stats_range')||30);
+const nf=new Intl.NumberFormat('es-CO'),n=x=>nf.format(Math.round(x||0));
+const usd=x=>x==null?'—':'US$ '+(x<100?x.toFixed(2):nf.format(Math.round(x)));
+const pct=(a,b)=>b?Math.round(a*100/b)+' %':'—';
+const dur=s=>{s=Math.round(s||0);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let REG;try{REG=new Intl.DisplayNames(['es'],{type:'region'})}catch(e){}
+const flag=c=>/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt())):'🌐';
+const cname=c=>/^[A-Z]{2}$/.test(c)?(flag(c)+' '+(REG?REG.of(c):c)):'🌐 Desconocido';
+
+async function load(bill){
+  const r=await fetch('/api/stats'+(bill?'?bill=1':''),{headers:{'x-stats-key':KEY}});
+  if(r.status===401||r.status===429||r.status===503){const e=await r.json().catch(()=>({}));throw Object.assign(new Error(e.error||r.status),{code:r.status,kind:e.error})}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+function showLogin(msg){$('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';$('#key').focus()}
+$('#lf').onsubmit=async e=>{e.preventDefault();KEY=$('#key').value.trim();if(!KEY)return;$('#lerr').textContent='';await start()};
+$('#logout').onclick=()=>{localStorage.removeItem('fb_stats_key');KEY='';showLogin()};
+function notrackBtn(){const off=!!localStorage.getItem('fb_notrack');$('#notrack').textContent=off?'Mis visitas: no se cuentan ✓':'Mis visitas: se cuentan';}
+$('#notrack').onclick=()=>{localStorage.getItem('fb_notrack')?localStorage.removeItem('fb_notrack'):localStorage.setItem('fb_notrack','1');notrackBtn()};
+$('#tbtn').onclick=()=>{const t=$('#dtable');t.hidden=!t.hidden;$('#tbtn').textContent=t.hidden?'Ver como tabla':'Ocultar tabla'};
+
+async function start(){
+  try{D=await load(true)}catch(e){
+    if(e.code===503)return showLogin('Falta configurar STATS_KEY en Render.');
+    if(e.code===429)return showLogin('Demasiados intentos. Espera 15 minutos.');
+    if(e.code===401)return showLogin(KEY&&$('#login').hidden===false?'Clave incorrecta.':'');
+    return showLogin('No se pudo cargar: '+e.message)}
+  localStorage.setItem('fb_stats_key',KEY);if(!localStorage.getItem('fb_notrack'))localStorage.setItem('fb_notrack','1');
+  $('#login').hidden=true;$('#app').hidden=false;render();
+  clearInterval(start.t);start.t=setInterval(async()=>{try{const b=D.billing;D=await load(false);D.billing=b;render()}catch(e){}},60000);
+}
+
+/* ---------- utilidades de periodo ---------- */
+const addDays=(k,d)=>{const t=new Date(k+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+d);return t.toISOString().slice(0,10)};
+function period(len,offset=0){ // devuelve lista de claves de día
+  const all=Object.keys(D.days).sort();
+  if(!len){return offset?[]:(all.length?rangeKeys(all[0],D.today):[D.today])}
+  const end=addDays(D.today,-len*offset);return rangeKeys(addDays(end,-(len-1)),end);
+}
+function rangeKeys(a,b){const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out}
+function agg(keys){
+  const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),
+    countries:{},devices:{},os:{},browsers:{},sources:{},langs:{},hours:Array(24).fill(0),topics:{},
+    claude:{calls:0,in:0,out:0,cacheRead:0,usd:0,errors:0,kinds:{},models:{}},tts:{calls:0,chars:0,hits:0,hitChars:0,errors:0}};
+  const add=(o,s)=>{for(const k in s||{})o[k]=(o[k]||0)+s[k]};
+  for(const k of keys){const d=D.days[k];if(!d)continue;
+    for(const f of ['views','sessions','newVisitors','dur','engaged','bounces','answers','correct','stepsDone','mic','chats','lessons'])A[f]+=d[f]||0;
+    (d.vidsH||[]).forEach(v=>A.vis.add(v));
+    for(const f of ['countries','devices','os','browsers','sources','langs'])add(A[f],d[f]);
+    d.hours.forEach((v,i)=>A.hours[i]+=v);
+    for(const f of ['calls','in','out','cacheRead','usd','errors'])A.claude[f]+=d.claude[f]||0;add(A.claude.kinds,d.claude.kinds);
+    for(const [m,x] of Object.entries(d.claude.models||{})){const M=A.claude.models[m]||={calls:0,in:0,out:0,usd:0};for(const f in M)M[f]+=x[f]||0}
+    for(const f of ['calls','chars','hits','hitChars','errors'])A.tts[f]+=d.tts[f]||0;
+    for(const [tp,T] of Object.entries(d.topics||{})){const X=A.topics[tp]||={opens:0,answers:0,correct:0,steps:0,retos:0,retoGood:0,lids:{},done:{}};
+      for(const f of ['opens','answers','correct','steps','retos','retoGood'])X[f]+=T[f]||0;add(X.done,T.done);
+      for(const [l,L] of Object.entries(T.lids||{})){const Y=X.lids[l]||={a:0,c:0,secs:0};Y.a+=L.a;Y.c+=L.c;Y.secs+=L.secs}}
+  }
+  A.visitors=A.vis.size;return A;
+}
+
+/* ---------- pintar ---------- */
+function delta(cur,prev,invert,fmt){
+  if(!RANGE||prev==null||!isFinite(prev))return '<div class="d">&nbsp;</div>';
+  if(!prev&&!cur)return '<div class="d">sin cambios</div>';
+  if(!prev)return '<div class="d up">▲ nuevo</div>';
+  const p=(cur-prev)/prev*100,up=p>=0,good=invert?!up:up;
+  if(Math.abs(p)<.5)return '<div class="d">= igual</div>';
+  return `<div class="d ${good?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(p)<10?Math.abs(p).toFixed(1):Math.round(Math.abs(p))} %${fmt?' · antes '+fmt(prev):''}</div>`;
+}
+const K=(l,v,d='')=>`<div class="k"><div class="l">${l}</div><div class="v">${v}</div>${d}</div>`;
+function rows(el,obj,label=x=>esc(x),max=8){
+  const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const tot=e.reduce((s,x)=>s+x[1],0);
+  if(!tot){el.innerHTML='<div class="empty">Sin datos todavía.</div>';return}
+  let list=e.slice(0,max);if(e.length>max)list.push(['Otros',e.slice(max).reduce((s,x)=>s+x[1],0)]);
+  const top=list[0][1];
+  el.innerHTML=list.map(([k,v])=>`<div class="row"><div class="n">${k==='Otros'?'Otros':label(k)}</div><div class="x">${n(v)}<small>${pct(v,tot)}</small></div><div class="t"><i style="width:${v/top*100}%"></i></div></div>`).join('');
+}
+const tip=$('#tip');
+function bindTip(el,html){
+  const show=(c,ev)=>{el.querySelectorAll('.c.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');tip.innerHTML=html(+c.dataset.i);tip.classList.add('on');
+    const r=c.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;let x=r.left+r.width/2-tw/2;x=Math.max(8,Math.min(innerWidth-tw-8,x));let y=r.top+r.height-(c.querySelector('i').offsetHeight)-th-10;if(y<8)y=8;tip.style.left=x+'px';tip.style.top=y+'px'};
+  el.onpointerover=e=>{const c=e.target.closest('.c');if(c)show(c,e)};
+  el.onclick=e=>{const c=e.target.closest('.c');if(c)show(c,e)};
+  el.onpointerleave=e=>{if(e.pointerType==='mouse'){tip.classList.remove('on');el.querySelectorAll('.c.sel').forEach(x=>x.classList.remove('sel'))}};
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.chart,.hours')){tip.classList.remove('on');document.querySelectorAll('.c.sel').forEach(x=>x.classList.remove('sel'))}});
+function nice(m){if(m<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function bars(el,vals,labels,tipf,fmtAxis=n,minMax=4){
+  const m=nice(Math.max(minMax,...vals));const every=Math.ceil(vals.length/7);
+  el.innerHTML=[.5,1].map(f=>`<div class="gl" style="bottom:calc(22px + ${f} * (100% - 22px))"><b>${fmtAxis(m*f)}</b></div>`).join('')+
+    vals.map((v,i)=>`<div class="c${v?'':' z'}" data-i="${i}"><i style="height:${Math.max(v/m*100,0)}%"></i>${i%every===0||i===vals.length-1&&vals.length<12?`<span>${labels[i]}</span>`:''}</div>`).join('');
+  bindTip(el,tipf);
+}
+const short=k=>{const [y,m,d]=k.split('-');return +d+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]};
+
+function render(){
+  $('#ranges').innerHTML=RANGES.map(([v,l])=>`<button class="chip${v===RANGE?' on':''}" data-v="${v}">${l}</button>`).join('')+`<span class="upd">Actualizado ${new Date(D.now).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  $('#ranges').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;RANGE=+b.dataset.v;localStorage.setItem('fb_stats_range',RANGE);tip.classList.remove('on');render()};
+  $('#live').textContent=`${D.active} ${D.active===1?'persona':'personas'} ahora`;
+  const notes=[];
+  if(!D.persistent)notes.push('<b>Los datos se borran en cada despliegue.</b> Para guardarlos de forma permanente, agrega un disco en Render (Settings → Disks, montado en <b>/var/data</b>) y la variable <b>STATS_DIR=/var/data</b>.');
+  $('#notes').innerHTML=notes.map(x=>`<div class="note">${x}</div>`).join('');
+  notrackBtn();$('#since').textContent='Registrando desde el '+new Date(D.since).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})+' · hora de '+D.tz.replace('_',' ');
+  $('#tzl').textContent='hora '+D.tz.split('/').pop().replace('_',' ');
+
+  const keys=period(RANGE),A=agg(keys),P=RANGE?agg(period(RANGE,1)):null;
+  $('#cmp').textContent=RANGE?`Últimos ${RANGE} días, comparado con los ${RANGE} días anteriores.`:'Desde que empezó el registro.';
+  const avg=x=>x.sessions?x.dur/x.sessions:0;
+  $('#kpis').innerHTML=[
+    K('Visitantes únicos',n(A.visitors),delta(A.visitors,P?.visitors)),
+    K('Sesiones',n(A.sessions),delta(A.sessions,P?.sessions)),
+    K('Páginas vistas',n(A.views),delta(A.views,P?.views)),
+    K('Tiempo activo por sesión',dur(avg(A)),delta(avg(A),P&&avg(P))),
+    K('Visitantes nuevos',pct(A.newVisitors,A.sessions),'<div class="d">'+n(A.sessions-A.newVisitors)+' sesiones de quienes regresan</div>'),
+    K('Activación',pct(A.engaged,A.sessions),'<div class="d">sesiones que practicaron o usaron la voz</div>'),
+    K('Rebote',pct(A.bounces,A.sessions),delta(A.sessions?A.bounces/A.sessions:0,P&&P.sessions?P.bounces/P.sessions:null,true)),
+    K('Respuestas',n(A.answers),delta(A.answers,P?.answers)),
+    K('Acierto',pct(A.correct,A.answers),delta(A.answers?A.correct/A.answers:0,P&&P.answers?P.correct/P.answers:null)),
+    K('Pasos completados',n(A.stepsDone),delta(A.stepsDone,P?.stepsDone)),
+    K('Respuestas por visitante',A.visitors?(A.answers/A.visitors).toFixed(1):'—','<div class="d">profundidad de práctica</div>'),
+    K('Usos del micrófono',n(A.mic),delta(A.mic,P?.mic)),
+  ].join('');
+
+  // diario
+  const dk=RANGE?keys:keys.slice(-90),dv=dk.map(k=>D.days[k]?.vidsH?.length||0);
+  bars($('#daily'),dv,dk.map(short),i=>{const d=D.days[dk[i]]||{};return `<b>${short(dk[i])}</b><br>${n(dv[i])} visitantes · ${n(d.sessions)} sesiones<br>${n(d.views)} vistas · ${n(d.answers)} respuestas<br>tiempo medio ${dur(d.sessions?d.dur/d.sessions:0)}`});
+  $('#dtable').innerHTML=`<table><tr><th>Día</th><th>Visitantes</th><th>Sesiones</th><th>Vistas</th><th>Respuestas</th><th>Acierto</th></tr>${dk.slice().reverse().map(k=>{const d=D.days[k]||{};return `<tr><td>${short(k)}</td><td>${n(d.vidsH?.length)}</td><td>${n(d.sessions)}</td><td>${n(d.views)}</td><td>${n(d.answers)}</td><td>${pct(d.correct,d.answers)}</td></tr>`}).join('')}</table>`;
+
+  // aprendizaje
+  $('#topics').innerHTML=Object.keys(TOPIC).map(tp=>{const T=A.topics[tp]||{opens:0,answers:0,correct:0,steps:0,lids:{},done:{},retos:0,retoGood:0};
+    const ls=ORDER[tp].filter(l=>l!=='reto');let hard=null,hv=2;
+    for(const l of ls){const L=T.lids[l];if(L&&L.a>=5&&L.c/L.a<hv){hv=L.c/L.a;hard=l}}
+    return `<div class="card"><h3>${TOPIC[tp]}</h3><div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">
+      ${K('Aperturas',n(T.opens))}${K('Respuestas',n(T.answers))}${K('Acierto',pct(T.correct,T.answers))}</div>
+      <div class="tscroll"><table><tr><th>Paso</th><th>Resp.</th><th>Acierto</th><th>Tiempo</th><th>Hechos</th></tr>
+      ${ls.map(l=>{const L=T.lids[l]||{a:0,c:0,secs:0},r=L.a?L.c/L.a:0;return `<tr><td>${STEP[l]}${l===hard&&hv<.75?'<span class="tag hard">más difícil</span>':''}</td><td>${n(L.a)}</td><td><span class="acc"><i><b style="width:${r*100}%"></b></i>${pct(L.c,L.a)}</span></td><td>${L.a?Math.round(L.secs/L.a)+' s':'—'}</td><td>${n(T.done[l])}</td></tr>`}).join('')}
+      <tr><td>${STEP.reto}</td><td colspan="3" style="text-align:right;color:var(--mut)">${T.retos?'promedio '+(T.retoGood/T.retos).toFixed(1)+' de 5':'—'}</td><td>${n(T.retos)}</td></tr></table></div></div>`}).join('');
+
+  // audiencia
+  rows($('#countries'),A.countries,cname);
+  rows($('#sources'),A.sources,s=>s==='Directo'?'Directo o enlace sin origen':esc(s));
+  rows($('#devices'),A.devices);rows($('#os'),A.os);rows($('#browsers'),A.browsers);
+  const hm=Math.max(1,...A.hours);
+  $('#hours').innerHTML=A.hours.map((v,i)=>`<div class="c${v?'':' z'}" data-i="${i}"><i style="height:${v/hm*100}%"></i>${i%3===0?`<span>${i}h</span>`:''}</div>`).join('');
+  bindTip($('#hours'),i=>`<b>${i}:00 – ${i}:59</b><br>${n(A.hours[i])} sesiones`);
+
+  // IA y voz
+  const C=A.claude,V=A.tts,vt=V.calls+V.hits;
+  $('#ai').innerHTML=[
+    K('Llamadas a Claude',n(C.calls),'<div class="d">'+Object.entries(C.kinds).map(([k,v])=>n(v)+' '+k).join(' · ')+'</div>'),
+    K('Tokens de Claude',n(C.in+C.out+C.cacheRead),'<div class="d">'+n(C.in)+' entrada · '+n(C.out)+' salida</div>'),
+    K('Costo Claude (estimado)',usd(C.usd),'<div class="d">'+(A.visitors?usd(C.usd/A.visitors)+' por visitante':'&nbsp;')+'</div>'),
+    K('Errores de Claude',n(C.errors),'<div class="d">'+pct(C.errors,C.calls+C.errors)+' de las llamadas</div>'),
+    K('Frases de voz',n(vt),'<div class="d">'+n(V.chars)+' caracteres generados</div>'),
+    K('Voz desde memoria',pct(V.hits,vt),'<div class="d">'+n(V.hitChars)+' caracteres que no se pagaron</div>'),
+    K('Errores de voz',n(V.errors),'<div class="d">'+pct(V.errors,vt+V.errors)+' de las peticiones</div>'),
+  ].join('');
+
+  renderBill();
+}
+
+function renderBill(){
+  const B=D.billing||{},F=D.fixed,today=D.today,[y,m,dd]=today.split('-').map(Number);
+  const dim=new Date(y,m,0).getDate(),mk=rangeKeys(`${y}-${String(m).padStart(2,'0')}-01`,today),M=agg(mk);
+  const frac=+dd/dim;
+  const provider=D.tts?.provider;
+  const an=B.anthropic||{},el=B.eleven||{};
+  const claudeReal=an.ok?an.monthUsd:null,claudeEst=M.claude.usd;
+  const azureEst=provider==='azure'?M.tts.chars/1e6*F.azurePerMChars:0;
+  const elPlan=F.elevenMonthUsd;
+  const lines=[
+    ['Render · servidor',`Plan ${esc(F.renderPlan)} · cobro fijo mensual`,F.renderUsd,F.renderUsd,'real'],
+    ...(F.diskUsd?[['Render · disco','Disco persistente para las estadísticas',F.diskUsd,F.diskUsd,'real']]:[]),
+    ['Anthropic · Claude',an.ok?'Costo oficial de la organización (incluye otros usos de la misma cuenta)':'Estimado con los tokens que usó fiebros',claudeReal??claudeEst,(claudeReal??claudeEst)/frac,an.ok?'real':'est'],
+    ...(provider==='elevenlabs'||el.ok?[['ElevenLabs · voces',el.ok?`Plan ${esc(el.tier||'?')} · ${n(el.used)} de ${n(el.limit)} caracteres`:'Suscripción mensual',elPlan,elPlan,elPlan==null?'cfg':'real']]:[]),
+    ...(provider==='azure'?[['Azure · voces',`${n(M.tts.chars)} caracteres · US$ ${F.azurePerMChars} por millón (los primeros 500 mil al mes son gratis)`,azureEst,azureEst/frac,'est']]:[]),
+    ...(F.domainYearUsd?[['Dominio fiebros.com','Renovación anual, prorrateada por mes',F.domainYearUsd/12,F.domainYearUsd/12,'real']]:[]),
+  ];
+  const tot=lines.reduce((s,l)=>s+(l[2]||0),0),proj=lines.reduce((s,l)=>s+(l[3]||0),0);
+  const mname=new Date(y,m-1,1).toLocaleDateString('es-CO',{month:'long'});
+  $('#bsub').textContent=`Mes de ${mname}: día ${dd} de ${dim}. Los fijos se muestran completos; las proyecciones extienden el ritmo actual al mes entero.`;
+  $('#bk').innerHTML=[
+    K('Gasto del mes',usd(tot),'<div class="d">hasta hoy</div>'),
+    K('Proyección del mes',usd(proj),'<div class="d">si el ritmo sigue igual</div>'),
+    K('Costo por visitante',M.visitors?usd(tot/M.visitors):'—','<div class="d">'+n(M.visitors)+' visitantes este mes</div>'),
+    K('Costo por respuesta',M.answers?usd(tot/M.answers):'—','<div class="d">'+n(M.answers)+' respuestas este mes</div>'),
+  ].join('');
+  const tg={real:'<span class="tag real">real</span>',est:'<span class="tag est">estimado</span>',cfg:'<span class="tag est">configurar</span>'};
+  $('#bill').innerHTML=`<tr><th>Servicio</th><th>Mes</th><th>Proyección</th></tr>`+lines.map(([a,b,v,p,t])=>`<tr><td><b>${a}${tg[t]}</b><small>${b}</small></td><td>${usd(v)}</td><td>${usd(p)}</td></tr>`).join('')+`<tfoot><tr><td>Total</td><td>${usd(tot)}</td><td>${usd(proj)}</td></tr></tfoot>`;
+  const cfg=[];
+  if(!an.ok)cfg.push(`Para ver el costo <b>real</b> de Claude, agrega en Render <code>ANTHROPIC_ADMIN_KEY</code> (una clave de administrador de la consola de Anthropic). ${an.error&&!/Sin clave/.test(an.error)?'Error: '+esc(an.error):''}`);
+  if((provider==='elevenlabs'||el.ok)&&elPlan==null)cfg.push('Para sumar el precio del plan de ElevenLabs, agrega <code>ELEVEN_MONTHLY_USD</code> (por ejemplo 5 o 22).');
+  if(!F.domainYearUsd)cfg.push('Para incluir el dominio, agrega <code>DOMAIN_YEARLY_USD</code> con lo que pagas al año.');
+  cfg.push('Render no publica la factura por API: el plan se toma de <code>RENDER_MONTHLY_USD</code> (hoy US$ '+F.renderUsd+').');
+  $('#bcfg').innerHTML=cfg.map(x=>'· '+x).join('<br>');
+  // costo variable diario
+  const dv=mk.map(k=>{const d=D.days[k];const c=an.ok&&an.byDay?.[k]!=null?an.byDay[k]:(d?d.claude.usd:0);return c+(provider==='azure'&&d?d.tts.chars/1e6*F.azurePerMChars:0)});
+  bars($('#bdaily'),dv,mk.map(k=>+k.slice(8)),i=>{const d=D.days[mk[i]];return `<b>${short(mk[i])}</b><br>${usd(dv[i])} en APIs${d?'<br>'+n(d.claude.calls)+' llamadas a Claude<br>'+n(d.tts.chars)+' caracteres de voz':''}`},v=>'$'+(v<1?v.toFixed(2):Math.round(v)),0.05);
+  // ElevenLabs medidor
+  if(el.ok&&el.limit){const r=el.used/el.limit;$('#eleven').innerHTML=`<h3 style="margin:18px 0 0;font:900 15px Nunito">Créditos de ElevenLabs <small style="color:var(--mut);font:700 12px Nunito">plan ${esc(el.tier)}</small></h3><div class="meter${r>.8?' hi':''}"><i style="width:${Math.min(100,r*100)}%"></i></div><div class="cfg" style="margin:0">${n(el.used)} de ${n(el.limit)} caracteres (${Math.round(r*100)} %)${el.reset?' · se renuevan el '+new Date(el.reset).toLocaleDateString('es-CO',{day:'numeric',month:'long'}):''}${r>.8?' · <b style="color:var(--warn)">⚠ queda poco</b>':''}</div>`}
+  else $('#eleven').innerHTML=el.error?`<div class="cfg">ElevenLabs: ${esc(el.error)}</div>`:'';
+}
+if(KEY)start();else showLogin();
+</script>
+</body>
+</html>
