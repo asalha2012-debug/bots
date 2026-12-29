@@ -86,6 +86,7 @@ tr:last-child td{border-bottom:0}
 footer{margin-top:40px;color:var(--mut);font:700 12px/1.6 Nunito;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nunito;border-radius:99px;padding:7px 12px;cursor:pointer}
 [hidden]{display:none!important}
+.vi{padding:12px 0;border-top:1px solid #eee}.vi:first-child{border-top:0;padding-top:2px}.vh{display:flex;justify-content:space-between;gap:10px;font-size:15px}.vh span{font-weight:900;white-space:nowrap}.vm{color:var(--mut);font-size:12px;margin-top:2px}.vw{font-size:14px;margin-top:5px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -112,6 +113,12 @@ footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nun
   <div class="grid" style="margin-top:12px">
     <div class="card"><h3>Embudo <small>personas</small></h3><div class="rows" id="pfun"></div></div>
     <div class="card"><h3>Por obra</h3><div class="tscroll" id="parts"></div></div>
+  </div>
+
+  <h2>Visitas una por una</h2><p class="sub">Qué hizo cada persona en su visita, de la más reciente a la más antigua. Anónimo: sin IP ni nombres.</p>
+  <div class="grid">
+    <div class="card"><h3>En la portada <small>sesiones que lo hicieron</small></h3><div class="rows" id="acts"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Últimas visitas</h3><div id="vlog"></div><button class="toggle" id="vmore" hidden>Ver más</button></div>
   </div>
 
   <h2>Audiencia</h2><p class="sub">De dónde vienen y con qué entran. <button class="toggle" id="howbtn" style="margin:0">¿Cómo se mide?</button></p>
@@ -311,6 +318,20 @@ function render(){
    $('#pfun').innerHTML=[['Visitantes',A.visitors],['Empezaron una obra',pl],['Terminaron al menos una obra',P.fin.size]].map(([l,v])=>`<div class="row"><div class="n">${l}</div><div class="x">${n(v)}<small>${pct(v,top)}</small></div><div class="t"><i style="width:${v/top*100}%"></i></div></div>`).join('');
    const ks=Object.keys(ARTN).concat(arts.map(a=>a[0]).filter(k=>!ARTN[k]));
    $('#parts').innerHTML=`<table><tr><th>Obra</th><th>Empez.</th><th>Termin.</th><th>Acierto</th><th>Tiempo</th></tr>${ks.map(k=>{const x=P.arts[k]||{starts:0,done:0,ok:0,bad:0,secs:0};return `<tr><td>${ARTN[k]||esc(k)}</td><td>${n(x.starts)}</td><td>${n(x.done)}</td><td>${pct(x.ok,x.ok+x.bad)}</td><td>${x.secs?dur(x.secs):'—'}</td></tr>`}).join('')}</table>`;}
+  // visitas una por una
+  {const ks=new Set(keys),L=(D.log||[]).filter(x=>ks.has(x.day)).reverse(),nS=L.length;
+   const has=(k)=>L.filter(x=>x.ev[k]).length;
+   const AC=[['a_bot','Tocó o arrastró un fiebro'],['a_walk','Tocó el piso para mover un fiebro'],['a_logo','Tocó el logo'],['a_fs','Pantalla completa'],['a_paint','Tocó «Jugar y pintar»'],['topic','Abrió un tema de práctica'],['ans','Respondió al menos una pregunta'],['pstart','Empezó una obra'],['none','Solo miró, sin tocar nada']];
+   const none=L.filter(x=>!Object.keys(x.ev).some(k=>k!=='hide'&&k!=='view'&&k!=='pv')).length;
+   $('#acts').innerHTML=nS?AC.map(([k,l])=>{const v=k==='none'?none:has(k);return `<div class="row"><div class="n">${l}</div><div class="x">${n(v)}<small>${pct(v,nS)}</small></div><div class="t"><i style="width:${v/nS*100}%"></i></div></div>`}).join(''):'<p class="sub">Aún no hay visitas registradas en este rango (el registro empezó con la v73).</p>';
+   const what=x=>{const e=x.ev,o=[];
+     if(e.a_bot)o.push('jugó con los fiebros');if(e.a_walk)o.push('movió un fiebro tocando el piso');if(e.a_logo)o.push('tocó el logo');if(e.a_fs)o.push('pantalla completa');
+     if(e.topic)o.push(`abrió ${e.topic===1?'un tema':e.topic+' temas'}`);if(e.ans)o.push(`${e.ans} ${e.ans===1?'respuesta':'respuestas'} (${e.ok||0} bien)`);if(e.step)o.push(`${e.step} ${e.step===1?'paso superado':'pasos superados'}`);
+     if(e.pv)o.push('entró a Jugar y pintar');if(e.pstart)o.push(`empezó ${e.pstart===1?'una obra':e.pstart+' obras'}`);if(e.pok||e.pbad)o.push(`pintó ${e.pok||0} ${e.pok===1?'pieza':'piezas'} (${e.pbad||0} errores)`);if(e.pdone)o.push('¡terminó una obra!');
+     return o.length?o.join(' · '):'<span style="color:var(--mut)">Solo miró la portada, sin tocar nada</span>'};
+   let show=15;const draw=()=>{$('#vlog').innerHTML=nS?L.slice(0,show).map(x=>{const dt=new Date(x.t),app=x.app&&x.app.toLowerCase()!==String(x.src).toLowerCase()?' · '+esc(x.app):'';
+     return `<div class="vi"><div class="vh"><b>${flag(x.cc)} ${esc(x.src)}</b><span>${dur(x.dur)}</span></div><div class="vm">${dt.toLocaleDateString('es-CO',{day:'numeric',month:'short',timeZone:D.tz})}, ${dt.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:D.tz})} · ${esc(x.dev)} · ${esc(x.os)}${app} · ${x.nw?'primera vez':'regresa'}</div><div class="vw">${what(x)}</div></div>`}).join(''):'<p class="sub">Aún no hay visitas en este rango.</p>';$('#vmore').hidden=show>=nS};
+   $('#vmore').onclick=()=>{show+=30;draw()};draw();}
   rows($('#apps'),A.apps);rows($('#refs'),A.refs);
   const g=A.geo,gt=Object.values(g).reduce((a,b)=>a+b,0);
   $('#how').innerHTML=`<b>Fuente de tráfico:</b> se decide en este orden. 1) Si entraron por un enlace corto (<code>fiebros.com/ig</code> Instagram, <code>/tt</code> TikTok, <code>/wa</code> WhatsApp, <code>/fb</code> Facebook, <code>/yt</code> YouTube, <code>/x</code> X, <code>/li</code> LinkedIn, <code>/qr</code> código QR) o con <code>?utm_source=…</code>, se usa eso: es lo más confiable y lo controlas tú. 2) Si la página se abrió dentro de una app (Instagram, TikTok, Facebook, Messenger…), se usa la app: su navegador interno se identifica solo. 3) Si no, la página anterior que informa el navegador. Si no hay ninguna de las tres, cuenta como «Directo» (escrito a mano, guardado, o abierto desde una app que oculta el origen, como WhatsApp).<br><br>

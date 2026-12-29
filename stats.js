@@ -171,13 +171,18 @@ export function event(req, b) {
         const [cc, how] = country(req, b); inc(d.countries, cc); inc(d.geo ||= {}, how); inc(d.devices, u.device); inc(d.os, u.os); inc(d.browsers, u.browser);
         inc(d.sources, source(b.ref, b.utm, req.headers.host, s)); inc(d.refs ||= {}, refHost(b.ref) || '(sin referente)'); { const ap = inApp(s); inc(d.apps ||= {}, ap || 'Navegador normal'); } inc(d.langs, String(b.lang || '—').slice(0, 2).toLowerCase());
         d.hours[hourOf(now)]++;
+        // registro anónimo de cada visita (sin IP), para ver qué hizo cada sesión
+        S.log = { t: now, end: now, day: dayKey(now), v: S.vh, nw: !!b.isNew, cc, src: source(b.ref, b.utm, req.headers.host, s), dev: u.device, os: u.os, app: inApp(s) || '', dur: 0, ev: {} };
+        (DB.log ||= []).push(S.log); if (DB.log.length > 400) DB.log.splice(0, DB.log.length - 400);
       }
     }
   }
   // tiempo activo: solo cuenta mientras la página está visible (latidos cada ~20 s)
   // Suma el tiempo entre un evento y el siguiente (máx. 30 s por tramo) mientras la página está visible:
   // latidos cada 15 s, cada respuesta, y un aviso al ocultar o cerrar la página.
-  if (b.t !== 'view' && b.t !== 'show' && !S.hidden) d.dur += Math.min(30_000, Math.max(0, now - S.last)) / 1000;
+  if (b.t !== 'view' && b.t !== 'show' && !S.hidden) { const add = Math.min(30_000, Math.max(0, now - S.last)) / 1000; d.dur += add; if (S.log) S.log.dur += add; }
+  if (S.log) { S.log.end = now; const L = S.log.ev, k = b.t === 'act' ? 'a_' + String(b.a || '').slice(0, 8) : b.t; if (!['hb', 'show'].includes(k)) L[k] = (L[k] || 0) + 1;
+    if (b.t === 'ans' && b.ok) L.ok = (L.ok || 0) + 1; if (b.t === 'pz' || b.t === 'pdone') { L.pok = (L.pok || 0) + (+b.ok || 0); L.pbad = (L.pbad || 0) + (+b.bad || 0); } }
   if (b.t === 'hide') S.hidden = true; else if (b.t === 'show' || b.t === 'view' || b.t === 'hb') S.hidden = false;
   S.last = now;
   const engage = () => { if (!S.engaged) { S.engaged = true; d.engaged++; const bd = DB.days[S.bounceDay]; if (bd && bd.bounces > 0) bd.bounces--; } };
@@ -191,6 +196,7 @@ export function event(req, b) {
     } break;
     case 'step': if (T) { T.steps++; d.stepsDone++; const lid = String(b.lid || '?').slice(0, 12); (T.done ||= {})[lid] = (T.done[lid] || 0) + 1; if (lid === 'reto') { T.retos = (T.retos || 0) + 1; T.retoGood = (T.retoGood || 0) + Math.min(5, Math.max(0, +b.good || 0)); } } break;
     case 'mic': d.mic++; engage(); break;
+    case 'act': { const a = String(b.a || ''); if (['bot', 'walk', 'fs', 'paint', 'logo', 'scroll'].includes(a)) inc(d.acts ||= {}, a); } break;   // toques en la portada
     case 'pv': { const P = (d.paint ||= { visits: 0, players: [], arts: {} }); P.visits++; } break;   // entró a la sección
     case 'pstart': case 'pz': case 'pdone': {   // juego «Jugar y pintar»
       const P = (d.paint ||= { visits: 0, players: [], arts: {} }), art = String(b.art || '?').slice(0, 16);
@@ -262,7 +268,7 @@ export function snapshot(extra = {}) {
   const days = {};
   for (const [k, d] of Object.entries(DB.days)) { const { vids, ret, ...rest } = d; days[k] = { ...rest, visitors: vids.length, vidsH: vids, retH: ret || [] }; }
   return {
-    now: Date.now(), today: dayKey(), tz: TZ, since: DB.since, persistent, active: activeNow(), days,
+    now: Date.now(), today: dayKey(), tz: TZ, log: (DB.log || []).slice(-400), since: DB.since, persistent, active: activeNow(), days,
     fixed: {
       renderUsd: +(env.RENDER_MONTHLY_USD ?? 7), renderPlan: env.RENDER_PLAN || 'Starter',
       diskUsd: +(env.RENDER_DISK_USD ?? (persistent ? 0.25 : 0)),
