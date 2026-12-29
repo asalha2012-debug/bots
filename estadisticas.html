@@ -183,13 +183,13 @@ function period(len,offset=0){ // devuelve lista de claves de día
 }
 function rangeKeys(a,b){const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out}
 function agg(keys){
-  const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),
+  const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),ret:new Set(),
     countries:{},devices:{},os:{},browsers:{},sources:{},langs:{},refs:{},apps:{},geo:{},hours:Array(24).fill(0),topics:{},
     claude:{calls:0,in:0,out:0,cacheRead:0,usd:0,errors:0,kinds:{},models:{}},tts:{calls:0,chars:0,hits:0,hitChars:0,errors:0}};
   const add=(o,s)=>{for(const k in s||{})o[k]=(o[k]||0)+s[k]};
   for(const k of keys){const d=D.days[k];if(!d)continue;
     for(const f of ['views','sessions','newVisitors','dur','engaged','bounces','answers','correct','stepsDone','mic','chats','lessons'])A[f]+=d[f]||0;
-    (d.vidsH||[]).forEach(v=>A.vis.add(v));
+    (d.vidsH||[]).forEach(v=>A.vis.add(v));(d.retH||[]).forEach(v=>A.ret.add(v));
     for(const f of ['countries','devices','os','browsers','sources','langs','refs','apps','geo'])add(A[f],d[f]);
     d.hours.forEach((v,i)=>A.hours[i]+=v);
     for(const f of ['calls','in','out','cacheRead','usd','errors'])A.claude[f]+=d.claude[f]||0;add(A.claude.kinds,d.claude.kinds);
@@ -256,7 +256,8 @@ function render(){
     K('Sesiones',n(A.sessions),delta(A.sessions,P?.sessions)),
     K('Páginas vistas',n(A.views),delta(A.views,P?.views)),
     K('Tiempo activo por sesión',dur(avg(A)),delta(avg(A),P&&avg(P))),
-    K('Visitantes nuevos',pct(A.newVisitors,A.sessions),'<div class="d">'+n(A.sessions-A.newVisitors)+' sesiones de quienes regresan</div>'),
+    K('Visitantes nuevos',n(A.newVisitors),'<div class="d">'+pct(A.newVisitors,A.visitors)+' de los visitantes</div>'),
+    K('Visitantes que regresan',n(A.ret.size),'<div class="d">'+pct(A.ret.size,A.visitors)+' de los visitantes</div>'),
     K('Activación',pct(A.engaged,A.sessions),'<div class="d">sesiones que practicaron o usaron la voz</div>'),
     K('Rebote',pct(A.bounces,A.sessions),delta(A.sessions?A.bounces/A.sessions:0,P&&P.sessions?P.bounces/P.sessions:null,true)),
     K('Respuestas',n(A.answers),delta(A.answers,P?.answers)),

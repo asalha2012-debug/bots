@@ -39,7 +39,7 @@ function day(k = dayKey()) {
   let d = DB.days[k];
   if (!d) {
     d = DB.days[k] = {
-      views: 0, sessions: 0, newVisitors: 0, vids: [], dur: 0, engaged: 0, bounces: 0,
+      views: 0, sessions: 0, newVisitors: 0, vids: [], ret: [], dur: 0, engaged: 0, bounces: 0,
       countries: {}, devices: {}, os: {}, browsers: {}, sources: {}, langs: {}, hours: Array(24).fill(0),
       topics: {}, answers: 0, correct: 0, stepsDone: 0, mic: 0, chats: 0, lessons: 0,
       claude: { calls: 0, in: 0, out: 0, cacheRead: 0, cacheWrite: 0, usd: 0, models: {}, kinds: {}, errors: 0 },
@@ -160,13 +160,13 @@ export function event(req, b) {
   const now = Date.now(), d = day();
   let S = SESS.get(sid);
   if (b.t === 'view' || !S) {
-    if (!S) { S = { last: now, engaged: false }; SESS.set(sid, S); }
+    if (!S) { S = { last: now, engaged: false, vh: hid(vid) }; SESS.set(sid, S); }
     if (b.t === 'view') {
       d.views++;
       if (!S.counted) {
         S.counted = true; d.sessions++; d.bounces++; S.bounceDay = dayKey(now);
         const h = hid(vid); if (!d.vids.includes(h)) d.vids.push(h);
-        if (b.isNew) d.newVisitors++;
+        if (b.isNew) d.newVisitors++; else { const h2 = hid(vid); if (!(d.ret ||= []).includes(h2)) d.ret.push(h2); }
         const u = ua(s);
         const [cc, how] = country(req, b); inc(d.countries, cc); inc(d.geo ||= {}, how); inc(d.devices, u.device); inc(d.os, u.os); inc(d.browsers, u.browser);
         inc(d.sources, source(b.ref, b.utm, req.headers.host, s)); inc(d.refs ||= {}, refHost(b.ref) || '(sin referente)'); { const ap = inApp(s); inc(d.apps ||= {}, ap || 'Navegador normal'); } inc(d.langs, String(b.lang || '—').slice(0, 2).toLowerCase());
@@ -175,7 +175,10 @@ export function event(req, b) {
     }
   }
   // tiempo activo: solo cuenta mientras la página está visible (latidos cada ~20 s)
-  if (b.t === 'hb' || b.t === 'view') { const dt = Math.min(30_000, now - S.last); if (b.t === 'hb') d.dur += dt / 1000; }
+  // Suma el tiempo entre un evento y el siguiente (máx. 30 s por tramo) mientras la página está visible:
+  // latidos cada 15 s, cada respuesta, y un aviso al ocultar o cerrar la página.
+  if (b.t !== 'view' && b.t !== 'show' && !S.hidden) d.dur += Math.min(30_000, Math.max(0, now - S.last)) / 1000;
+  if (b.t === 'hide') S.hidden = true; else if (b.t === 'show' || b.t === 'view' || b.t === 'hb') S.hidden = false;
   S.last = now;
   const engage = () => { if (!S.engaged) { S.engaged = true; d.engaged++; const bd = DB.days[S.bounceDay]; if (bd && bd.bounces > 0) bd.bounces--; } };
   const tp = String(b.topic || '').slice(0, 12), T = tp ? (d.topics[tp] ||= { opens: 0, answers: 0, correct: 0, steps: 0, lids: {} }) : null;
@@ -191,7 +194,7 @@ export function event(req, b) {
   }
   dirty = true;
 }
-export const activeNow = () => { const now = Date.now(); let n = 0; for (const s of SESS.values()) if (now - s.last < 90_000) n++; return n; };
+export const activeNow = () => { const now = Date.now(), v = new Set(); for (const s of SESS.values()) if (!s.hidden && now - s.last < 45_000) v.add(s.vh); return v.size; };
 
 /* ---------- acceso al panel ---------- */
 const fails = new Map();
@@ -248,7 +251,7 @@ export async function billing() {
 /* ---------- datos para el panel ---------- */
 export function snapshot(extra = {}) {
   const days = {};
-  for (const [k, d] of Object.entries(DB.days)) { const { vids, ...rest } = d; days[k] = { ...rest, visitors: vids.length, vidsH: vids }; }
+  for (const [k, d] of Object.entries(DB.days)) { const { vids, ret, ...rest } = d; days[k] = { ...rest, visitors: vids.length, vidsH: vids, retH: ret || [] }; }
   return {
     now: Date.now(), today: dayKey(), tz: TZ, since: DB.since, persistent, active: activeNow(), days,
     fixed: {
