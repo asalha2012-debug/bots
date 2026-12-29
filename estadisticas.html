@@ -27,7 +27,7 @@ h2+.sub{color:var(--mut);font:700 13px Nunito;margin:0 0 14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .k{background:var(--soft);border-radius:18px;padding:14px 14px 12px;min-width:0}
 .k .l{color:var(--mut);font:800 12px Nunito;letter-spacing:.02em}
-.k .v{font:900 28px/1.1 Nunito;letter-spacing:-.02em;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k .v{font:900 21px/1.15 Nunito;letter-spacing:-.02em;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k .d{font:800 12px Nunito;margin-top:4px;color:var(--mut)}.d.up{color:var(--good)}.d.dn{color:var(--bad)}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
@@ -73,6 +73,7 @@ tr:last-child td{border-bottom:0}
 .meter{height:10px;background:var(--trk);border-radius:99px;overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:var(--pur)}
 .meter.hi i{background:var(--warn)}
 .conn{display:flex;flex-direction:column;gap:8px;margin-top:14px}.conn div{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:10px 12px;font:700 13px/1.4 Nunito}.conn b{flex:none}.conn .ok{color:var(--good)}.conn .no{color:var(--bad)}.conn .wa{color:var(--warn)}
+#how code{background:var(--soft);border-radius:6px;padding:1px 6px;font:800 12px ui-monospace,monospace}
 .cfg{color:var(--mut);font:700 12px/1.6 Nunito;margin-top:12px}.cfg code{background:var(--soft);border-radius:6px;padding:1px 6px;color:var(--ink);font:800 12px ui-monospace,monospace}
 /* acceso */
 #login{max-width:360px;margin:16vh auto 0;text-align:center}
@@ -106,10 +107,13 @@ footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nun
   <h2>Aprendizaje</h2><p class="sub">Qué practican, cuánto aciertan y dónde se traban.</p>
   <div class="grid" id="topics"></div>
 
-  <h2>Audiencia</h2><p class="sub">De dónde vienen y con qué entran. Países según la zona horaria del dispositivo (aproximado).</p>
+  <h2>Audiencia</h2><p class="sub">De dónde vienen y con qué entran. <button class="toggle" id="howbtn" style="margin:0">¿Cómo se mide?</button></p>
+  <div class="card" id="how" hidden style="margin-bottom:12px;font:700 13px/1.55 Nunito;color:#4a4458"></div>
   <div class="grid">
     <div class="card"><h3>Países</h3><div class="rows" id="countries"></div></div>
     <div class="card"><h3>Fuentes de tráfico</h3><div class="rows" id="sources"></div></div>
+    <div class="card"><h3>Abierto desde <small>app o navegador</small></h3><div class="rows" id="apps"></div></div>
+    <div class="card"><h3>Página anterior <small>dato exacto del navegador</small></h3><div class="rows" id="refs"></div></div>
     <div class="card"><h3>Dispositivos</h3><div class="rows" id="devices"></div></div>
     <div class="card"><h3>Sistema operativo</h3><div class="rows" id="os"></div></div>
     <div class="card"><h3>Navegador o app</h3><div class="rows" id="browsers"></div></div>
@@ -134,8 +138,8 @@ const $=s=>document.querySelector(s);
 const STEP={esc:'Escalones',p10:'10 % y 1 %',jun:'Juntar piezas',par:'Partir piezas',com:'Combínalo',mit:'Mitad',cua:'Cuartos',ubi:'Ubica',est:'Estima',reto:'Reto final'};
 const TOPIC={pct:'Porcentajes en tu mente',prop:'Proporciones sin calculadora'};
 const ORDER={pct:['esc','p10','jun','par','com','reto'],prop:['mit','cua','ubi','est','reto']};
-const RANGES=[[7,'7 días'],[30,'30 días'],[90,'90 días'],[0,'Todo']];
-let KEY=localStorage.getItem('fb_stats_key')||'',D=null,RANGE=+(localStorage.getItem('fb_stats_range')||30);
+const RANGES=[[1,'Hoy'],[7,'7 días'],[30,'30 días'],[0,'Todo']];
+let KEY=localStorage.getItem('fb_stats_key')||'',D=null,RANGE=+(localStorage.getItem('fb_stats_range')||30);if(![1,7,30,0].includes(RANGE))RANGE=30;
 const nf=new Intl.NumberFormat('es-CO'),n=x=>nf.format(Math.round(x||0));
 const usd=x=>x==null?'—':'US$ '+(x<100?x.toFixed(2):nf.format(Math.round(x)));
 const pct=(a,b)=>b?Math.round(a*100/b)+' %':'—';
@@ -156,6 +160,7 @@ $('#lf').onsubmit=async e=>{e.preventDefault();KEY=$('#key').value.trim();if(!KE
 $('#logout').onclick=()=>{localStorage.removeItem('fb_stats_key');KEY='';showLogin()};
 function notrackBtn(){const off=!!localStorage.getItem('fb_notrack');$('#notrack').textContent=off?'Mis visitas: no se cuentan ✓':'Mis visitas: se cuentan';}
 $('#notrack').onclick=()=>{localStorage.getItem('fb_notrack')?localStorage.removeItem('fb_notrack'):localStorage.setItem('fb_notrack','1');notrackBtn()};
+$('#howbtn').onclick=()=>{const h=$('#how');h.hidden=!h.hidden;$('#howbtn').textContent=h.hidden?'¿Cómo se mide?':'Ocultar explicación'};
 $('#tbtn').onclick=()=>{const t=$('#dtable');t.hidden=!t.hidden;$('#tbtn').textContent=t.hidden?'Ver como tabla':'Ocultar tabla'};
 
 async function start(){
@@ -179,13 +184,13 @@ function period(len,offset=0){ // devuelve lista de claves de día
 function rangeKeys(a,b){const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out}
 function agg(keys){
   const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),
-    countries:{},devices:{},os:{},browsers:{},sources:{},langs:{},hours:Array(24).fill(0),topics:{},
+    countries:{},devices:{},os:{},browsers:{},sources:{},langs:{},refs:{},apps:{},geo:{},hours:Array(24).fill(0),topics:{},
     claude:{calls:0,in:0,out:0,cacheRead:0,usd:0,errors:0,kinds:{},models:{}},tts:{calls:0,chars:0,hits:0,hitChars:0,errors:0}};
   const add=(o,s)=>{for(const k in s||{})o[k]=(o[k]||0)+s[k]};
   for(const k of keys){const d=D.days[k];if(!d)continue;
     for(const f of ['views','sessions','newVisitors','dur','engaged','bounces','answers','correct','stepsDone','mic','chats','lessons'])A[f]+=d[f]||0;
     (d.vidsH||[]).forEach(v=>A.vis.add(v));
-    for(const f of ['countries','devices','os','browsers','sources','langs'])add(A[f],d[f]);
+    for(const f of ['countries','devices','os','browsers','sources','langs','refs','apps','geo'])add(A[f],d[f]);
     d.hours.forEach((v,i)=>A.hours[i]+=v);
     for(const f of ['calls','in','out','cacheRead','usd','errors'])A.claude[f]+=d.claude[f]||0;add(A.claude.kinds,d.claude.kinds);
     for(const [m,x] of Object.entries(d.claude.models||{})){const M=A.claude.models[m]||={calls:0,in:0,out:0,usd:0};for(const f in M)M[f]+=x[f]||0}
@@ -199,7 +204,7 @@ function agg(keys){
 
 /* ---------- pintar ---------- */
 function delta(cur,prev,invert,fmt){
-  if(!RANGE||prev==null||!isFinite(prev))return '<div class="d">&nbsp;</div>';
+  if(!RANGE||RANGE===1||prev==null||!isFinite(prev))return '<div class="d">&nbsp;</div>';
   if(!prev&&!cur)return '<div class="d">sin cambios</div>';
   if(!prev)return '<div class="d up">▲ nuevo</div>';
   const p=(cur-prev)/prev*100,up=p>=0,good=invert?!up:up;
@@ -244,7 +249,7 @@ function render(){
   $('#tzl').textContent='hora '+D.tz.split('/').pop().replace('_',' ');
 
   const keys=period(RANGE),A=agg(keys),P=RANGE?agg(period(RANGE,1)):null;
-  $('#cmp').textContent=RANGE?`Últimos ${RANGE} días, comparado con los ${RANGE} días anteriores.`:'Desde que empezó el registro.';
+  $('#cmp').textContent=RANGE===1?'Lo que va de hoy.':RANGE?`Últimos ${RANGE} días, comparado con los ${RANGE} días anteriores.`:'Desde que empezó el registro.';
   const avg=x=>x.sessions?x.dur/x.sessions:0;
   $('#kpis').innerHTML=[
     K('Visitantes únicos',n(A.visitors),delta(A.visitors,P?.visitors)),
@@ -262,7 +267,7 @@ function render(){
   ].join('');
 
   // diario
-  const dk=RANGE?keys:keys.slice(-90),dv=dk.map(k=>D.days[k]?.vidsH?.length||0);
+  const dk=RANGE===1?period(7):RANGE?keys:keys.slice(-90),dv=dk.map(k=>D.days[k]?.vidsH?.length||0);
   bars($('#daily'),dv,dk.map(short),i=>{const d=D.days[dk[i]]||{};return `<b>${short(dk[i])}</b><br>${n(dv[i])} visitantes · ${n(d.sessions)} sesiones<br>${n(d.views)} vistas · ${n(d.answers)} respuestas<br>tiempo medio ${dur(d.sessions?d.dur/d.sessions:0)}`});
   $('#dtable').innerHTML=`<table><tr><th>Día</th><th>Visitantes</th><th>Sesiones</th><th>Vistas</th><th>Respuestas</th><th>Acierto</th></tr>${dk.slice().reverse().map(k=>{const d=D.days[k]||{};return `<tr><td>${short(k)}</td><td>${n(d.vidsH?.length)}</td><td>${n(d.sessions)}</td><td>${n(d.views)}</td><td>${n(d.answers)}</td><td>${pct(d.correct,d.answers)}</td></tr>`}).join('')}</table>`;
 
@@ -279,6 +284,12 @@ function render(){
   // audiencia
   rows($('#countries'),A.countries,cname);
   rows($('#sources'),A.sources,s=>s==='Directo'?'Directo o enlace sin origen':esc(s));
+  rows($('#apps'),A.apps);rows($('#refs'),A.refs);
+  const g=A.geo,gt=Object.values(g).reduce((a,b)=>a+b,0);
+  $('#how').innerHTML=`<b>Fuente de tráfico:</b> se decide en este orden. 1) Si el enlace trae <code>?utm_source=…</code> (por ejemplo <code>fiebros.com/?utm_source=bio</code>), se usa eso: es lo más confiable y lo controlas tú. 2) Si la página se abrió dentro de una app (Instagram, TikTok, Facebook, Messenger…), se usa la app: su navegador interno se identifica solo. 3) Si no, la página anterior que informa el navegador. Si no hay ninguna de las tres, cuenta como «Directo» (escrito a mano, guardado, o abierto desde una app que oculta el origen, como WhatsApp).<br><br>
+  <b>Ojo con Facebook:</b> Instagram y otras apps de Meta abren muchos enlaces pasando por <code>l.facebook.com</code>, así que antes de la v67 algunas visitas de Instagram pudieron contarse como «facebook». Desde la v67 manda la app desde la que se abrió. En «Página anterior» ves el dato exacto, sin interpretar.<br><br>
+  <b>País:</b> ${gt?Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>pct(v,gt)+' por '+esc(k)).join(', ')+'. ':''}No se guardan IPs: el país sale de la zona horaria del celular (por ejemplo, America/Bogota → Colombia). Es muy confiable para Latinoamérica, pero alguien con VPN o con la hora mal configurada puede salir en otro país.<br><br>
+  <b>Visitantes únicos:</b> cada navegador recibe un código al azar la primera vez. Si alguien entra desde dos celulares, o borra los datos del navegador, cuenta dos veces. Robots y vistas previas de enlaces no se cuentan, y tampoco tus visitas desde el navegador donde abres este panel.`;
   rows($('#devices'),A.devices);rows($('#os'),A.os);rows($('#browsers'),A.browsers);
   const hm=Math.max(1,...A.hours);
   $('#hours').innerHTML=A.hours.map((v,i)=>`<div class="c${v?'':' z'}" data-i="${i}"><i style="height:${v/hm*100}%"></i>${i%3===0?`<span>${i}h</span>`:''}</div>`).join('');

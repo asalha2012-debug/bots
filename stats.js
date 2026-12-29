@@ -100,11 +100,11 @@ const TZ_COUNTRY = {
 };
 function country(req, b) {
   const h = req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || req.headers['x-country-code'];
-  if (h && /^[A-Z]{2}$/i.test(h) && !/^(XX|T1)$/i.test(h)) return h.toUpperCase();
+  if (h && /^[A-Z]{2}$/i.test(h) && !/^(XX|T1)$/i.test(h)) return [h.toUpperCase(), 'red'];
   const tz = String(b.tz || ''), city = tz.split('/').pop();
-  if (TZ_COUNTRY[city]) return TZ_COUNTRY[city];
+  if (TZ_COUNTRY[city]) return [TZ_COUNTRY[city], 'zona horaria'];
   const lr = String(b.lang || '').match(/-([A-Z]{2})$/i);
-  return lr ? lr[1].toUpperCase() : '—';
+  return lr ? [lr[1].toUpperCase(), 'idioma'] : ['—', 'desconocido'];
 }
 function ua(s = '') {
   const device = /iPad|Tablet|(Android(?!.*Mobile))/i.test(s) ? 'Tablet' : /Mobi|iPhone|Android/i.test(s) ? 'Celular' : 'Computador';
@@ -115,16 +115,33 @@ function ua(s = '') {
   return { device, os, browser };
 }
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|go-http/i;
-function source(ref, utm, host) {
+// Fuente de la visita, en este orden:
+// 1) ?utm_source=… en el enlace (lo más confiable: lo pones tú en tus enlaces)
+// 2) la app desde la que se abrió (el navegador interno de Instagram, TikTok… se reconoce por su identificación)
+// 3) la página anterior que informa el navegador (referente)
+function inApp(s = '') {
+  if (/Instagram/i.test(s)) return 'instagram';
+  if (/MessengerForiOS|FB_IAB\/MESSENGER|Orca-Android/i.test(s)) return 'messenger';
+  if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(s)) return 'facebook';
+  if (/TikTok|musical_ly|BytedanceWebview|trill/i.test(s)) return 'tiktok';
+  if (/Snapchat/i.test(s)) return 'snapchat';
+  if (/LinkedInApp/i.test(s)) return 'linkedin';
+  if (/Twitter|TwitterAndroid/i.test(s)) return 'x / twitter';
+  if (/WhatsApp/i.test(s)) return 'whatsapp';
+  return '';
+}
+const refHost = ref => { try { return new URL(ref).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function source(ref, utm, host, uaStr) {
   if (utm) return String(utm).toLowerCase().slice(0, 30);
-  if (!ref) return 'Directo';
-  let h = ''; try { h = new URL(ref).hostname.replace(/^www\.|^m\.|^l\./, ''); } catch { return 'Directo'; }
-  if (!h || h === host) return 'Directo';
+  const app = inApp(uaStr);
+  if (app) return app;
+  const h = refHost(ref).replace(/^(m|l|lm|mobile)\./, '');
+  if (!h || h === host || h.endsWith('fiebros.com')) return 'Directo';
   if (/instagram/.test(h)) return 'instagram';
-  if (/facebook|fb\.com/.test(h)) return 'facebook';
+  if (/facebook|fb\.com|fb\.me/.test(h)) return 'facebook';
   if (/tiktok/.test(h)) return 'tiktok';
   if (/google\./.test(h)) return 'google';
-  if (/t\.co$|twitter|x\.com/.test(h)) return 'x / twitter';
+  if (/^t\.co$|twitter|x\.com/.test(h)) return 'x / twitter';
   if (/whatsapp|wa\.me/.test(h)) return 'whatsapp';
   if (/youtube|youtu\.be/.test(h)) return 'youtube';
   if (/bing\./.test(h)) return 'bing';
@@ -151,8 +168,8 @@ export function event(req, b) {
         const h = hid(vid); if (!d.vids.includes(h)) d.vids.push(h);
         if (b.isNew) d.newVisitors++;
         const u = ua(s);
-        inc(d.countries, country(req, b)); inc(d.devices, u.device); inc(d.os, u.os); inc(d.browsers, u.browser);
-        inc(d.sources, source(b.ref, b.utm, req.headers.host)); inc(d.langs, String(b.lang || '—').slice(0, 2).toLowerCase());
+        const [cc, how] = country(req, b); inc(d.countries, cc); inc(d.geo ||= {}, how); inc(d.devices, u.device); inc(d.os, u.os); inc(d.browsers, u.browser);
+        inc(d.sources, source(b.ref, b.utm, req.headers.host, s)); inc(d.refs ||= {}, refHost(b.ref) || '(sin referente)'); { const ap = inApp(s); inc(d.apps ||= {}, ap || 'Navegador normal'); } inc(d.langs, String(b.lang || '—').slice(0, 2).toLowerCase());
         d.hours[hourOf(now)]++;
       }
     }
