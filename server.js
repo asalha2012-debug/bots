@@ -546,6 +546,15 @@ http.createServer(async (req, res) => {
       return res.end(data);
     }
     // Juego «Jugar y pintar»
+    {
+      const m = url.pathname.match(/^\/pintar\/obra\/([a-z0-9]{1,20})\.(json|jpg)$/);
+      if (req.method === 'GET' && m) {
+        const data = await readFile(path.join(STATS_PAGE_DIR, 'obras', m[1] + '.' + m[2])).catch(() => null);
+        if (!data) return send(res, 404, 'no encontrado', 'text/plain');
+        res.writeHead(200, { 'Content-Type': m[2] === 'jpg' ? 'image/jpeg' : 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=604800, immutable' });
+        return res.end(data);
+      }
+    }
     if (req.method === 'GET' && (url.pathname === '/pintar' || url.pathname === '/pintar/')) {
       const data = await readFile(path.join(STATS_PAGE_DIR, 'pintar.html')).catch(() => null);
       if (!data) return send(res, 404, 'no encontrado', 'text/plain');
