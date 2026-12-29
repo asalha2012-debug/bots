@@ -329,7 +329,7 @@ function renderBill(){
   if(!an.ok)cfg.push('<b>Claude:</b> por ahora es un cálculo con lo que usó fiebros. Para el cobro real hace falta una clave de administrador de Anthropic.');
   if((provider==='elevenlabs'||el.ok)&&elPlan==null)cfg.push('<b>ElevenLabs:</b> falta el precio de tu plan.');
   if(!F.domainYearUsd)cfg.push('<b>Dominio:</b> falta lo que pagas al año.');
-  $('#bcfg').innerHTML=cfg.length?'<b style="color:var(--ink)">Para que todo sea real:</b><br>'+cfg.map(x=>'· '+x).join('<br>'):'');
+  $('#bcfg').innerHTML=cfg.length?'<b style="color:var(--ink)">Para que todo sea real:</b><br>'+cfg.map(x=>'· '+x).join('<br>'):'';
   // costo variable diario
   const dv=mk.map(k=>{const d=D.days[k];const c=an.ok&&an.byDay?.[k]!=null?an.byDay[k]:(d?d.claude.usd:0);return c+(provider==='azure'&&d?d.tts.chars/1e6*F.azurePerMChars:0)});
   bars($('#bdaily'),dv,mk.map(k=>+k.slice(8)),i=>{const d=D.days[mk[i]];return `<b>${short(mk[i])}</b><br>${usd(dv[i])} en APIs${d?'<br>'+n(d.claude.calls)+' llamadas a Claude<br>'+n(d.tts.chars)+' caracteres de voz':''}`},v=>'$'+(v<1?v.toFixed(2):Math.round(v)),0.05);
