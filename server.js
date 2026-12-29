@@ -538,6 +538,13 @@ http.createServer(async (req, res) => {
       const bill = url.searchParams.get('bill') === '1' ? await STATS.billing() : null;
       return send(res, 200, STATS.snapshot({ billing: bill, tts: { provider: ttsReady ? PROVIDER : null, cached: TTS_CACHE.size }, models: { chat: CHAT_MODEL, lesson: LESSON_MODEL }, running: RUNNING }));
     }
+    // Enlaces cortos para redes: fiebros.com/ig, /tt… muestran la página normal y registran de dónde vino la visita
+    if (req.method === 'GET' && /^\/(ig|tt|fb|wa|yt|x|li|qr)\/$/.test(url.pathname)) { res.writeHead(301, { Location: url.pathname.slice(0, -1) }); return res.end(); }
+    if (req.method === 'GET' && /^\/(ig|tt|fb|wa|yt|x|li|qr)$/.test(url.pathname)) {
+      const data = await readFile(existsSync(path.join(ROOT, 'public', 'index.html')) ? path.join(ROOT, 'public', 'index.html') : path.join(ROOT, 'index.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(data);
+    }
     if (req.method === 'GET' && (url.pathname === '/estadisticas' || url.pathname === '/estadisticas/')) {
       const data = await readFile(path.join(STATS_PAGE_DIR, 'estadisticas.html')).catch(() => null);
       if (!data) return send(res, 404, 'no encontrado', 'text/plain');
