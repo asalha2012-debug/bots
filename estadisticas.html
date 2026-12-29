@@ -107,6 +107,13 @@ footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nun
   <h2>Aprendizaje</h2><p class="sub">Qué practican, cuánto aciertan y dónde se traban.</p>
   <div class="grid" id="topics"></div>
 
+  <h2>Juegos · Jugar y pintar</h2><p class="sub">Qué obras eligen, cuánto avanzan y qué tanto aciertan al pintar.</p>
+  <div class="kpis" id="pk"></div>
+  <div class="grid" style="margin-top:12px">
+    <div class="card"><h3>Embudo <small>personas</small></h3><div class="rows" id="pfun"></div></div>
+    <div class="card"><h3>Por obra</h3><div class="tscroll" id="parts"></div></div>
+  </div>
+
   <h2>Audiencia</h2><p class="sub">De dónde vienen y con qué entran. <button class="toggle" id="howbtn" style="margin:0">¿Cómo se mide?</button></p>
   <div class="card" id="how" hidden style="margin-bottom:12px;font:700 13px/1.55 Nunito;color:#4a4458"></div>
   <div class="grid">
@@ -136,6 +143,7 @@ footer button{border:0;background:var(--soft);color:var(--ink);font:800 12px Nun
 <script>
 const $=s=>document.querySelector(s);
 const STEP={esc:'Escalones',p10:'10 % y 1 %',jun:'Juntar piezas',par:'Partir piezas',com:'Combínalo',mit:'Mitad',cua:'Cuartos',ubi:'Ubica',est:'Estima',reto:'Reto final'};
+const ARTN={noche:'La noche estrellada',ola:'La gran ola',grito:'El grito',girasoles:'Los girasoles',fuji:'Fuji rojo',kandinsky:'Composición VII'};
 const TOPIC={pct:'Porcentajes en tu mente',prop:'Proporciones sin calculadora'};
 const ORDER={pct:['esc','p10','jun','par','com','reto'],prop:['mit','cua','ubi','est','reto']};
 const RANGES=[[1,'Hoy'],[7,'7 días'],[30,'30 días'],[0,'Todo']];
@@ -183,13 +191,15 @@ function period(len,offset=0){ // devuelve lista de claves de día
 }
 function rangeKeys(a,b){const out=[];for(let k=a;k<=b;k=addDays(k,1))out.push(k);return out}
 function agg(keys){
-  const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),ret:new Set(),
+  const A={views:0,sessions:0,newVisitors:0,dur:0,engaged:0,bounces:0,answers:0,correct:0,stepsDone:0,mic:0,chats:0,lessons:0,vis:new Set(),ret:new Set(),paint:{visits:0,players:new Set(),fin:new Set(),arts:{}},
     countries:{},devices:{},os:{},browsers:{},sources:{},langs:{},refs:{},apps:{},geo:{},hours:Array(24).fill(0),topics:{},
     claude:{calls:0,in:0,out:0,cacheRead:0,usd:0,errors:0,kinds:{},models:{}},tts:{calls:0,chars:0,hits:0,hitChars:0,errors:0}};
   const add=(o,s)=>{for(const k in s||{})o[k]=(o[k]||0)+s[k]};
   for(const k of keys){const d=D.days[k];if(!d)continue;
     for(const f of ['views','sessions','newVisitors','dur','engaged','bounces','answers','correct','stepsDone','mic','chats','lessons'])A[f]+=d[f]||0;
     (d.vidsH||[]).forEach(v=>A.vis.add(v));(d.retH||[]).forEach(v=>A.ret.add(v));
+    if(d.paint){A.paint.visits+=d.paint.visits||0;(d.paint.players||[]).forEach(v=>A.paint.players.add(v));(d.paint.finishers||[]).forEach(v=>A.paint.fin.add(v));
+      for(const [k,x] of Object.entries(d.paint.arts||{})){const Y=A.paint.arts[k]||={starts:0,resumes:0,done:0,ok:0,bad:0,secs:0};for(const f in Y)Y[f]+=x[f]||0}}
     for(const f of ['countries','devices','os','browsers','sources','langs','refs','apps','geo'])add(A[f],d[f]);
     d.hours.forEach((v,i)=>A.hours[i]+=v);
     for(const f of ['calls','in','out','cacheRead','usd','errors'])A.claude[f]+=d.claude[f]||0;add(A.claude.kinds,d.claude.kinds);
@@ -285,6 +295,22 @@ function render(){
   // audiencia
   rows($('#countries'),A.countries,cname);
   rows($('#sources'),A.sources,s=>s==='Directo'?'Directo o enlace sin origen':esc(s));
+  // juego de pintar
+  {const P=A.paint,arts=Object.entries(P.arts),sum=f=>arts.reduce((s,[,x])=>s+x[f],0);
+   const st=sum('starts'),dn=sum('done'),ok=sum('ok'),bad=sum('bad'),secs=sum('secs'),pl=P.players.size;
+   $('#pk').innerHTML=[
+     K('Entraron a la sección',n(P.visits),'<div class="d">'+pct(P.visits,A.sessions)+' de las sesiones</div>'),
+     K('Jugadores',n(pl),'<div class="d">'+pct(pl,A.visitors)+' de los visitantes</div>'),
+     K('Obras empezadas',n(st),'<div class="d">'+n(sum('resumes'))+' veces retomadas</div>'),
+     K('Obras terminadas',n(dn),'<div class="d">'+pct(dn,st)+' de las empezadas</div>'),
+     K('Piezas pintadas',n(ok),'<div class="d">'+(pl?(ok/pl).toFixed(0)+' por jugador':'&nbsp;')+'</div>'),
+     K('Acierto al pintar',pct(ok,ok+bad),'<div class="d">'+n(bad)+' toques equivocados</div>'),
+     K('Tiempo pintando',dur(secs),'<div class="d">'+(pl?dur(secs/pl)+' por jugador':'&nbsp;')+'</div>'),
+   ].join('');
+   const top=Math.max(1,A.visitors);
+   $('#pfun').innerHTML=[['Visitantes',A.visitors],['Empezaron una obra',pl],['Terminaron al menos una obra',P.fin.size]].map(([l,v])=>`<div class="row"><div class="n">${l}</div><div class="x">${n(v)}<small>${pct(v,top)}</small></div><div class="t"><i style="width:${v/top*100}%"></i></div></div>`).join('');
+   const ks=Object.keys(ARTN).concat(arts.map(a=>a[0]).filter(k=>!ARTN[k]));
+   $('#parts').innerHTML=`<table><tr><th>Obra</th><th>Empez.</th><th>Termin.</th><th>Acierto</th><th>Tiempo</th></tr>${ks.map(k=>{const x=P.arts[k]||{starts:0,done:0,ok:0,bad:0,secs:0};return `<tr><td>${ARTN[k]||esc(k)}</td><td>${n(x.starts)}</td><td>${n(x.done)}</td><td>${pct(x.ok,x.ok+x.bad)}</td><td>${x.secs?dur(x.secs):'—'}</td></tr>`}).join('')}</table>`;}
   rows($('#apps'),A.apps);rows($('#refs'),A.refs);
   const g=A.geo,gt=Object.values(g).reduce((a,b)=>a+b,0);
   $('#how').innerHTML=`<b>Fuente de tráfico:</b> se decide en este orden. 1) Si entraron por un enlace corto (<code>fiebros.com/ig</code> Instagram, <code>/tt</code> TikTok, <code>/wa</code> WhatsApp, <code>/fb</code> Facebook, <code>/yt</code> YouTube, <code>/x</code> X, <code>/li</code> LinkedIn, <code>/qr</code> código QR) o con <code>?utm_source=…</code>, se usa eso: es lo más confiable y lo controlas tú. 2) Si la página se abrió dentro de una app (Instagram, TikTok, Facebook, Messenger…), se usa la app: su navegador interno se identifica solo. 3) Si no, la página anterior que informa el navegador. Si no hay ninguna de las tres, cuenta como «Directo» (escrito a mano, guardado, o abierto desde una app que oculta el origen, como WhatsApp).<br><br>

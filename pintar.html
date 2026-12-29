@@ -113,12 +113,12 @@ const TRK=(()=>{let vid='',off=false;try{off=!!localStorage.getItem('fb_notrack'
   let sid='';try{sid=sessionStorage.getItem('fb_sid')||''}catch(e){}if(!sid){sid=String(Math.random()).slice(2)+Date.now().toString(36);try{sessionStorage.setItem('fb_sid',sid)}catch(e){}}
   const go=(t,o={})=>{if(off)return;const b=JSON.stringify({t,sid,vid,...o});try{if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/ev',new Blob([b],{type:'application/json'}))))fetch('/api/ev',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
   let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
-  go('view',{isNew:false,ref:document.referrer,tz,lang:navigator.language});
+  go('view',{isNew:false,ref:document.referrer,tz,lang:navigator.language});go('pv');
   setInterval(()=>{if(document.visibilityState==='visible')go('hb')},15000);
   document.addEventListener('visibilitychange',()=>go(document.visibilityState==='visible'?'show':'hide'));addEventListener('pagehide',()=>go('hide'));
   return go})();
 
-$('#close').onclick=()=>{if($('#paint').classList.contains('on')){save();showGal()}else location.href='/'};
+$('#close').onclick=()=>{if($('#paint').classList.contains('on')){flushPZ();PZ=null;save();showGal()}else location.href='/'};
 
 /* ---------- números ---------- */
 const gcd=(a,b)=>b?gcd(b,a%b):a;
@@ -157,7 +157,7 @@ async function openArt(i){cur=ARTE[i];S=ST(cur.id);D=await decode(cur);painted=n
   const pal=cur.pal.map(p=>hex(p[0])),d=artImg.data;
   for(let i=0;i<D.id.length;i++){const r=D.id[i],j=i*4;const c=painted[r]?(done?pal[cur.rc[r]]:shade(pal[cur.rc[r]],D.edge[i])):(D.edge[i]?[196,189,210]:[255,255,255]);d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255}
   artX.putImageData(artImg,0,0);
-  sel=-1;palette();resize();fit();prog();t0=performance.now();TRK('topic',{topic:'pintar'});
+  sel=-1;palette();resize();fit();prog();t0=performance.now();if(!done)TRK('pstart',{art:cur.id,resume:S.p.length>0});PZ={ok:0,bad:0,t:performance.now()};
   if(!localStorage.getItem('fb_paint_help')){$('#howto').classList.add('on')}
   if(done)setTimeout(finish,300)}
 const shade=(c,e)=>e?c.map(v=>Math.round(v*.82)):c;
@@ -187,15 +187,19 @@ function label(r){const p=cur.pal[cur.rc[r]];return cur.kind[r]==='f'?fracTxt(p[
 function regionAt(cx,cy){const x=Math.floor((cx-view.x)/view.s),y=Math.floor((cy-view.y)/view.s);if(x<0||y<0||x>=cur.w||y>=cur.h)return -1;return D.id[y*cur.w+x]}
 function paintRegion(r){painted[r]=1;const c=hex(cur.pal[cur.rc[r]][0]),d=artImg.data;for(let k=D.st[r];k<D.st[r+1];k++){const i=D.px[k],j=i*4,e=D.edge[i];d[j]=e?c[0]*.82:c[0];d[j+1]=e?c[1]*.82:c[1];d[j+2]=e?c[2]*.82:c[2]}
   artX.putImageData(artImg,0,0);S.p.push(r);save();prog();palette();draw();
-  if(S.p.length>=cur.rc.length){done=true;for(let i=0;i<D.id.length;i++){const cc=hex(cur.pal[cur.rc[D.id[i]]][0]),j=i*4;d[j]=cc[0];d[j+1]=cc[1];d[j+2]=cc[2]}artX.putImageData(artImg,0,0);draw();TRK('step',{topic:'pintar',lid:cur.id});setTimeout(finish,700)}}
+  if(S.p.length>=cur.rc.length){done=true;for(let i=0;i<D.id.length;i++){const cc=hex(cur.pal[cur.rc[D.id[i]]][0]),j=i*4;d[j]=cc[0];d[j+1]=cc[1];d[j+2]=cc[2]}artX.putImageData(artImg,0,0);draw();flushPZ('pdone');setTimeout(finish,700)}}
 let toastT;function toast(t){$('#toast').textContent=t;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),2200)}
 function tap(cx,cy){if(done)return;const r=regionAt(cx,cy);if(r<0||painted[r])return;
   if(sel<0){toast('Primero elige un color abajo');return}
   const want=cur.rc[r];
-  if(want===sel){paintRegion(r);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}return}
-  S.e=(S.e||0)+1;save();miss[r]=(miss[r]||0)+1;flash={r,t:performance.now()};draw();try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
+  if(want===sel){if(PZ)PZ.ok++;paintRegion(r);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}return}
+  S.e=(S.e||0)+1;if(PZ)PZ.bad++;save();miss[r]=(miss[r]||0)+1;flash={r,t:performance.now()};draw();try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(e){}
   const p=cur.pal[sel],q=cur.pal[want];
   toast(miss[r]>=2?`${label(r)} = ${pctTxt(q[1],q[2])}`:`${pctTxt(p[1],p[2])} no es ${label(r)}`)}
+/* contadores del juego: se envían en paquetes cada 15 s, al salir y al terminar */
+let PZ=null;function flushPZ(t='pz'){if(!cur||!PZ)return;const secs=Math.round((performance.now()-PZ.t)/1000);if(t==='pz'&&!PZ.ok&&!PZ.bad&&secs<5)return;TRK(t,{art:cur.id,ok:PZ.ok,bad:PZ.bad,secs});PZ={ok:0,bad:0,t:performance.now()}}
+setInterval(()=>{if(document.visibilityState==='visible')flushPZ()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPZ();else if(PZ)PZ.t=performance.now()});addEventListener('pagehide',()=>flushPZ());
 function save(){if(!cur)return;S.t=(S.t||0)+(t0?(performance.now()-t0)/1000:0);t0=performance.now();try{localStorage.setItem('fb_paint_'+cur.id,JSON.stringify(S))}catch(e){}}
 function finish(){save();const m=Math.floor(S.t/60),s=Math.round(S.t%60);$('#fT').textContent='¡Obra terminada!';$('#fA').textContent=`${cur.t} · ${cur.a}, ${cur.y}`;
   $('#fTime').textContent=m+':'+String(s).padStart(2,'0');$('#fErr').textContent=S.e||0;$('#fN').textContent=cur.rc.length;
@@ -203,7 +207,7 @@ function finish(){save();const m=Math.floor(S.t/60),s=Math.round(S.t%60);$('#fT'
   $('#fFact').innerHTML=`El color que más ocupa cubre <b>${String(big[3]).replace('.',',')} %</b> del cuadro: casi <b>${fracTxt(big[1],big[2])}</b>. Por eso valía ${pctTxt(big[1],big[2])}.`;
   $('#fin').classList.add('on')}
 $('#fSee').onclick=()=>{$('#fin').classList.remove('on');fit()};
-$('#fMore').onclick=()=>{$('#fin').classList.remove('on');showGal()};
+$('#fMore').onclick=()=>{$('#fin').classList.remove('on');PZ=null;showGal()};
 $('#help').onclick=()=>$('#howto').classList.add('on');
 $('#howok').onclick=()=>{$('#howto').classList.remove('on');try{localStorage.setItem('fb_paint_help','1')}catch(e){}};
 const zoomAt=(k,cx,cy)=>{const ns=Math.max(fitS*.9,Math.min(fitS*10,view.s*k));view.x=cx-(cx-view.x)*ns/view.s;view.y=cy-(cy-view.y)*ns/view.s;view.s=ns;draw()};

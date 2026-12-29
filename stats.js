@@ -191,6 +191,15 @@ export function event(req, b) {
     } break;
     case 'step': if (T) { T.steps++; d.stepsDone++; const lid = String(b.lid || '?').slice(0, 12); (T.done ||= {})[lid] = (T.done[lid] || 0) + 1; if (lid === 'reto') { T.retos = (T.retos || 0) + 1; T.retoGood = (T.retoGood || 0) + Math.min(5, Math.max(0, +b.good || 0)); } } break;
     case 'mic': d.mic++; engage(); break;
+    case 'pv': { const P = (d.paint ||= { visits: 0, players: [], arts: {} }); P.visits++; } break;   // entró a la sección
+    case 'pstart': case 'pz': case 'pdone': {   // juego «Jugar y pintar»
+      const P = (d.paint ||= { visits: 0, players: [], arts: {} }), art = String(b.art || '?').slice(0, 16);
+      const A = (P.arts[art] ||= { starts: 0, resumes: 0, done: 0, ok: 0, bad: 0, secs: 0 });
+      const h = S.vh || hid(vid); if (!P.players.includes(h)) P.players.push(h);
+      if (b.t === 'pstart') { if (b.resume) A.resumes++; else A.starts++; engage(); }
+      if (b.t === 'pdone') { A.done++; if (!(P.finishers ||= []).includes(h)) P.finishers.push(h); }
+      A.ok += Math.min(200, Math.max(0, +b.ok || 0)); A.bad += Math.min(200, Math.max(0, +b.bad || 0)); A.secs += Math.min(600, Math.max(0, +b.secs || 0));
+    } break;
   }
   dirty = true;
 }
