@@ -545,6 +545,13 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return res.end(data);
     }
+    // Juego «Jugar y pintar»
+    if (req.method === 'GET' && (url.pathname === '/pintar' || url.pathname === '/pintar/')) {
+      const data = await readFile(path.join(STATS_PAGE_DIR, 'pintar.html')).catch(() => null);
+      if (!data) return send(res, 404, 'no encontrado', 'text/plain');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(data);
+    }
     if (req.method === 'GET' && (url.pathname === '/estadisticas' || url.pathname === '/estadisticas/')) {
       const data = await readFile(path.join(STATS_PAGE_DIR, 'estadisticas.html')).catch(() => null);
       if (!data) return send(res, 404, 'no encontrado', 'text/plain');
