@@ -12,7 +12,7 @@
 *{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:600 15px/1.4 Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.brand img{display:block;height:30px;width:auto}.brand .lg{display:flex;align-items:flex-end;gap:8px}#ver{font:800 13px Nunito;color:var(--mut);padding-bottom:2px}#ver b{color:var(--ink)}#login .brand img{height:46px;margin:0 auto}
+.brand img{display:block;height:30px;width:auto}.brand .lg{display:flex;align-items:flex-end;gap:8px}#ver{font:600 12px Nunito;color:#a7a2b2;padding-bottom:3px}#login .brand img{height:46px;margin:0 auto}
 .brand small{display:block;font:800 12px Nunito;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
 .live{margin-left:auto;display:flex;align-items:center;gap:7px;font:800 13px Nunito;color:var(--ink);background:var(--soft);border-radius:99px;padding:7px 12px}
 .live:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px #17804c22}
@@ -235,7 +235,7 @@ const short=k=>{const [y,m,d]=k.split('-');return +d+' '+['ene','feb','mar','abr
 function render(){
   $('#ranges').innerHTML=RANGES.map(([v,l])=>`<button class="chip${v===RANGE?' on':''}" data-v="${v}">${l}</button>`).join('')+`<span class="upd">Actualizado ${new Date(D.now).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</span>`;
   $('#ranges').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;RANGE=+b.dataset.v;localStorage.setItem('fb_stats_range',RANGE);tip.classList.remove('on');render()};
-  if(D.running){const up=Math.max(0,D.now-D.running.startedAt),h=Math.floor(up/36e5),mi=Math.floor(up%36e5/6e4);$('#ver').innerHTML=`<b>${esc(D.running.version)}</b>`;$('#ver').title='Versión que está corriendo ahora en el servidor';D.upTxt=` · versión ${esc(D.running.version)} en línea hace ${h?h+' h ':''}${mi} min`}
+  if(D.running){const up=Math.max(0,D.now-D.running.startedAt),h=Math.floor(up/36e5),mi=Math.floor(up%36e5/6e4);$('#ver').textContent=D.running.version;$('#ver').title='Versión que está corriendo ahora en el servidor';D.upTxt=` · versión ${esc(D.running.version)} en línea hace ${h?h+' h ':''}${mi} min`}
   $('#live').textContent=`${D.active} ${D.active===1?'persona':'personas'} ahora`;
   const notes=[];
   if(!D.persistent)notes.push('<b>Los datos se borran en cada despliegue.</b> Para guardarlos de forma permanente, agrega un disco en Render (Settings → Disks, montado en <b>/var/data</b>) y la variable <b>STATS_DIR=/var/data</b>.');
