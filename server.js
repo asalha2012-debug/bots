@@ -11,6 +11,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import * as STATS from './stats.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// versión que está corriendo (la misma etiqueta vNN de la página) y hora de arranque, para el panel
+const RUNNING = { version: (() => { try { const f = existsSync(path.join(ROOT, 'public', 'index.html')) ? path.join(ROOT, 'public', 'index.html') : path.join(ROOT, 'index.html'); return readFileSync(f, 'utf8').match(/<span id="ver"[^>]*>(v\d+)<\/span>/)?.[1] || '?'; } catch { return '?'; } })(), startedAt: Date.now() };
 const STATS_PAGE_DIR = existsSync(path.join(ROOT, 'public', 'estadisticas.html')) ? path.join(ROOT, 'public') : ROOT;
 
 // Carga opcional de un archivo .env (sin dependencias).
@@ -534,7 +536,7 @@ http.createServer(async (req, res) => {
       const a = STATS.authorized(req, ip);
       if (a !== 'ok') return send(res, a === 'nokey' ? 503 : a === 'locked' ? 429 : 401, { error: a });
       const bill = url.searchParams.get('bill') === '1' ? await STATS.billing() : null;
-      return send(res, 200, STATS.snapshot({ billing: bill, tts: { provider: ttsReady ? PROVIDER : null, cached: TTS_CACHE.size }, models: { chat: CHAT_MODEL, lesson: LESSON_MODEL } }));
+      return send(res, 200, STATS.snapshot({ billing: bill, tts: { provider: ttsReady ? PROVIDER : null, cached: TTS_CACHE.size }, models: { chat: CHAT_MODEL, lesson: LESSON_MODEL }, running: RUNNING }));
     }
     if (req.method === 'GET' && (url.pathname === '/estadisticas' || url.pathname === '/estadisticas/')) {
       const data = await readFile(path.join(STATS_PAGE_DIR, 'estadisticas.html')).catch(() => null);
